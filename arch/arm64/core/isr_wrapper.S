@@ -74,7 +74,7 @@ oob:
 	bl z_vm_switch_handle_pre
 #endif
 
-	ldr x0,  [sp]
+	ldp x0, x1,  [sp]
 
 	/* Retrieve the interrupt service routine */
 	ldr	x1, =_sw_isr_table

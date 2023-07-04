@@ -1,6 +1,5 @@
 /*
- * Copyright (c) 2021 Huang Jiajia(Huangjj2020@hnu.edu.cn)
- * Copyright (c) 2021 xcl (xiongcl@hnu.edu.cn)
+ * Copyright 2021-2022 HNU
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -471,6 +470,7 @@ int vm_delete(struct vm *vm)
     k_free(vm);
     k_spin_unlock(&vm->spinlock, key);
 
+    zvm_overall_info->vm_total_num--;
     return 0;
 }
 

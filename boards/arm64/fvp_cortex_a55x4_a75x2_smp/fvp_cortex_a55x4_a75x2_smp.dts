@@ -58,7 +58,6 @@
 			compatible = "arm,cortex-a55";
 			reg = <0x3>;
 		};
-
 	};
 
 	timer {

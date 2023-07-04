@@ -1,6 +1,5 @@
 /*
- * Copyright (c) 2021 Huang Jiajia (Huangjj2020@hnu.edu.cn)
- * Copyright (c) 2022 xcl (xiongcl@hnu.edu.cn)
+ * Copyright 2021-2022 HNU
  * 
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -22,7 +21,7 @@ struct getopt_state;
 #define VM_DEFAULT_VCPU_NUM     (1)
 
 
-#ifdef CONFIG_SOC_FVP_CORTEX_A55
+#ifdef CONFIG_SOC_FVP_BASE_A55X4_A75X2
 
 #define ZEPHYR_VMMM_STRING  memory_a0000000
 #define LINUX_VMMM_STRING   memory_b0000000
@@ -32,7 +31,7 @@ struct getopt_state;
 #define ZEPHYR_VMMM_STRING  memory_48000000
 #define LINUX_VMMM_STRING   memory_80000000
 
-#endif /* CONFIG_SOC_FVP_CORTEX_A55 */
+#endif /* CONFIG_SOC_FVP_BASE_A55X4_A75X2 */
 
 
 /* For clear warning for unknow reason */

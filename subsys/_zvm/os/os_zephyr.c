@@ -1,11 +1,10 @@
 /*
- * Copyright (c) 2021 Huang Jiajia(Huangjj2020@hnu.edu.cn)
- * Copyright (c) 2022 xcl (xiongcl@hnu.edu.cn)
+ * Copyright 2021-2022 HNU
  *
  * SPDX-License-Identifier: Apache-2.0
  */
 
-#include <os/os.h>
+#include <_zvm/os/os.h>
 #include <sys/mem_manage.h>
 #include <_zvm/zvm.h>
 #include <_zvm/arm/mm.h>

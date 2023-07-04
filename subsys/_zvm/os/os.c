@@ -1,6 +1,5 @@
 /*
- * Copyright (c) 2021 Huang Jiajia(Huangjj2020@hnu.edu.cn)
- * Copyright (c) 2022 xcl (xiongcl@hnu.edu.cn)
+ * Copyright 2021-2022 HNU
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -29,6 +28,10 @@ static int get_vm_mem_info(uint32_t *base, uint32_t *size, uint64_t virt_base)
     return 0;
 }
 
+
+/**
+ * @brief Initialize OS basic information of a virtual machine
+ */
 
 int vm_os_create(struct vm* vm, struct z_vm_info *vm_info)
 {

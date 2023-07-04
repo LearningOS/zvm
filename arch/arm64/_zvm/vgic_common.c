@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021-2022 hnu <xiongcl@hnu.edu.cn>
+ * Copyright 2021-2022 HNU
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -116,6 +116,10 @@ static int virt_irq_set_type(struct vcpu *vcpu, uint32_t virt_irq, int value)
 	}
 	return 0;
 }
+
+/**
+ * @brief Set priority for specific virtual interrupt requests
+ */
 
 static int virt_irq_set_priority(struct vcpu *vcpu, uint32_t virt_irq, int prio)
 {

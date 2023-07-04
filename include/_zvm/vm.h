@@ -1,6 +1,5 @@
 /*
- * Copyright (c) 2021 Huang Jiajia(Huangjj2020@hnu.edu.cn)
- * Copyright (c) 2022 xcl (xiongcl@hnu.edu.cn)
+ * Copyright 2021-2022 HNU
  * 
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -54,7 +53,7 @@
 
 #define VCPU_THREAD(thread)  ((struct k_thread *)thread->vcpu_struct ? true: false)
 
-#define _current_vcpu \_current->vcpu_struct
+#define _current_vcpu _current->vcpu_struct
 
 #define get_current_vcpu_id()       \
 ({                                  \

@@ -1,4 +1,4 @@
-.. _fvp_cortex_a55_:
+.. _fvp_cortex_a55x4_a75x2_smp:
 
 Overview
 ********
@@ -59,7 +59,7 @@ ARM FVP emulated environment, for example, with the :ref:`synchronization_sample
 .. zephyr-app-commands::
    :zephyr-app: samples/synchronization
    :host-os: unix
-   :board: fvp_base_revc_2xaemv8a
+   :board: fvp_cortex_a55x4_a75x2_smp
    :goals: build
 
 This will build an image with the synchronization sample app.
