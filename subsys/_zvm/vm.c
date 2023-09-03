@@ -469,7 +469,7 @@ int vm_delete(struct vm *vm)
     }
 
 
-    /* remov vm's desc struct */
+    /* remove vm's desc struct */
     struct virt_irq_desc *desc = VGIC_DATA_VID(vm->vm_irq_block_data);
     k_free(desc);
     k_free(vm->vm_irq_block_data);

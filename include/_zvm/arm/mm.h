@@ -86,7 +86,7 @@
 /**
  * @brief Mapping vpart to physical block address.
  */
-int arch_mmap_vpart_to_block(uintptr_t phys, uintptr_t virt, size_t size, uint32_t attrs);
+int arch_mmap_vpart_to_block(struct k_mem_domain *domain,uintptr_t phys, uintptr_t virt, size_t size, uint32_t attrs,bool invalid,uint32_t vmid);
 int arch_unmap_vpart_to_block(uintptr_t virt, size_t size);
 
 /**
@@ -119,5 +119,11 @@ int arch_vm_mem_domain_partition_remove(struct k_mem_domain *domain,
  * @brief Architecture-specific hook for vm domain initialization.
  */
 int arch_mem_domain_init(struct k_mem_domain *domain);
+
+
+/** 
+ * @brief handle the abort from the guest in low level Exception
+ */
+// int zvm_handle_guest_abort(arch_commom_regs_t *arch_ctxt,uint64_t esr_elx);
 
 #endif /* ZEPHYR_INCLUDE_ZVM_ARM_MM_H_ */

@@ -16,6 +16,9 @@
 #include <_zvm/arm/asm.h>
 #include <_zvm/arm/vtimer.h>
 #include <_zvm/arm/vgic_v3.h>
+#include <_zvm/os/os.h>
+#include <_zvm/os/os_linux.h>
+#include <_zvm/os/os_zephyr.h>
 
 LOG_MODULE_DECLARE(ZVM_MODULE_NAME);
 
@@ -46,7 +49,39 @@ static int handle_ftrans_desc(int iss_dfsc, uint64_t pa_addr,
     uint16_t reg_index = dabt->srt;
     uint64_t *reg_value;
 #ifdef CONFIG_VM_DYNAMIC_MEMORY
-    /* TODO: Add dynamic memory allocate. */
+    struct vm *vm = get_current_vm();
+    struct vm_mem_domain *vmem_domain = vm->vmem_domain;
+    struct _dnode *d_node, *ds_node,*vd_node, *vds_node;
+    struct vm_mem_partition *vpart;
+    struct vm_mem_block *blk;
+    uint64_t base_size,base_offset,mem_size;
+    uint16_t vmid = vm->vmid;
+    if(vmid < ZVM_ZEPHYR_VM_NUM){
+        base_size   = ZEPHYR_VM_MEM_SIZE;
+        mem_size    = ZEPHYR_VM_BLOCK_SIZE;
+        base_offset = (pa_addr - base_size - ZEPHYR_VM_IMG_SIZE)/mem_size;
+    }else{
+        base_size = LINUX_VM_MEM_SIZE;
+        mem_size  = LINUX_VM_BLOCK_SIZE;
+        base_offset = (pa_addr - base_size - LINUX_VM_IMG_SIZE)/mem_size;
+    }
+    SYS_DLIST_FOR_EACH_NODE_SAFE(&vmem_domain->mapped_vpart_list,d_node,ds_node){
+        vpart = CONTAINER_OF(d_node,struct vm_mem_partition,vpart_node);
+        if(vpart->part_hpa_size == base_size){
+            SYS_DLIST_FOR_EACH_NODE_SAFE(&vpart->blk_list,vd_node,vds_node){
+                blk =  CONTAINER_OF(vd_node,struct vm_mem_block,vblk_node);
+                if(blk->cur_blk_offset == base_offset){
+                    blk->phy_pointer = k_malloc(mem_size + CONFIG_MMU_PAGE_SIZE);
+                    blk->phy_base    = ROUND_UP(blk->phy_pointer, CONFIG_MMU_PAGE_SIZE);
+                    blk->phy_base    = z_mem_phys_addr(blk->phy_base);
+                    arch_mmap_vpart_to_block(vmem_domain->vm_mm_domain,blk->phy_base,
+                                    blk->virt_base,mem_size,MT_VM_NORMAL_MEM,false,vmid);
+                    break;
+                }
+            }
+            break;
+        }
+    }
 #else 
     ret = -ENOVDEV;
     ZVM_LOG_WARN("Do not support DYNAMIC MEMORY,VM's mem abort addr: %llx ! \n", pa_addr);
@@ -153,7 +188,7 @@ static int cpu_system_msr_mrs_sync(arch_commom_regs_t *arch_ctxt, uint64_t esr_e
 
     reg_name = this_esr & ESR_SYSINS_REGS_MASK;
     switch (reg_name) {
-    /* supporte sgi related register here */
+    /* support sgi related register here */
     case ESR_SYSINSREG_SGI1R_EL1:
 	case ESR_SYSINSREG_ASGI1R_EL1:
 	case ESR_SYSINSREG_SGI0R_EL1:
@@ -186,9 +221,41 @@ static int cpu_system_msr_mrs_sync(arch_commom_regs_t *arch_ctxt, uint64_t esr_e
 
 static int cpu_inst_abort_low_sync(arch_commom_regs_t *arch_ctxt, uint64_t esr_elx)
 {
-    ARG_UNUSED(arch_ctxt);
-    ARG_UNUSED(esr_elx);
-	return 0;
+    int ret,iss_ifsc;
+    uint64_t ipa_ddr;
+    uint64_t ib_esr = esr_elx;
+    struct esr_iabt_area *iabt = (struct esr_iabt_area *)&ib_esr;
+
+    iss_ifsc = iabt->ifsc & ~(0x3);
+    ipa_ddr = get_fault_ipa(read_hpfar_el2(),read_far_el2());
+    
+    switch(iss_ifsc) {
+    /* translation fault level0-3*/
+    case IFSC_FT_TRANS_L3:
+    case IFSC_FT_TRANS_L2:
+    case IFSC_FT_TRANS_L1:
+    case IFSC_FT_TRANS_L0:
+        ret = handle_ftrans_desc(iss_ifsc, ipa_ddr, iabt, arch_ctxt);
+        break;
+    /* access fault level0-3*/
+    case IFSC_FT_ACCESS_L3:
+    case IFSC_FT_ACCESS_L2:
+    case IFSC_FT_ACCESS_L1:
+    case IFSC_FT_ACCESS_L0:
+        ret = handle_faccess_desc(iss_ifsc, ipa_ddr, iabt, arch_ctxt);
+        break;
+    /* premission fault level0-3*/
+    case IFSC_FT_PERM_L3:
+    case IFSC_FT_PERM_L2:
+    case IFSC_FT_PERM_L1:
+    case IFSC_FT_PERM_L0:
+    default:
+        ZVM_LOG_WARN("Stage-2 error without translation fault: %016llx !  VM stop! \n", ipa_ddr);
+        ret = -ENOVDEV;
+        break;
+    }
+
+    return ret;
 }
 
 static int cpu_inst_abort_cur_sync(arch_commom_regs_t *arch_ctxt, uint64_t esr_elx)
