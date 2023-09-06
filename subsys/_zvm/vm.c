@@ -26,6 +26,7 @@
 #include <_zvm/arm/vgic_v3.h>
 #include <_zvm/vm_mm.h>
 #include <_zvm/zvm.h>
+#include <_zvm/arm/vtimer.h>
 
 LOG_MODULE_DECLARE(ZVM_MODULE_NAME);
 
@@ -437,6 +438,7 @@ int vm_delete(struct vm *vm)
     struct vm_mem_domain *vmem_dm = vm->vmem_domain;
     struct vcpu *vcpu;
     struct vcpu_work *vwork;
+    struct virt_timer_context *ctxt;
 
     key = k_spin_lock(&vm->spinlock);
 
@@ -457,14 +459,24 @@ int vm_delete(struct vm *vm)
     for(int i = 0; i < vm->vcpu_num; i++){
         vcpu = vm->vcpus[i];
         if(!vcpu) continue;
+        vm->vcpus[i] = NULL;
+        
         vwork = vcpu->work;
-        if(vwork){
-            k_free(vwork->vcpu_thread);
-        }
-
-        k_free(vcpu->arch);
-        k_free(vcpu->virq_struct);
+        k_free(vwork->vcpu_thread);
+        vwork->vcpu_thread = NULL;
         k_free(vcpu->work);
+        vcpu->work = NULL;
+
+        ctxt = vcpu->arch->vtimer_context;
+        ctxt->vcpu = NULL;
+        k_free(ctxt);
+        vcpu->arch->vtimer_context = NULL;
+        k_free(vcpu->arch->vgicv3_context);
+        vcpu->arch->vgicv3_context = NULL;
+        k_free(vcpu->arch);
+        vcpu->arch = NULL;
+        k_free(vcpu->virq_struct);
+        vcpu->virq_struct = NULL;
         k_free(vcpu);
     }
 
@@ -473,12 +485,19 @@ int vm_delete(struct vm *vm)
     struct virt_irq_desc *desc = VGIC_DATA_VID(vm->vm_irq_block_data);
     k_free(desc);
     k_free(vm->vm_irq_block_data);
+    vm->vm_irq_block_data = NULL;
     k_free(vm->ops);
+    vm->ops = NULL;
     k_free(vm->arch);
+    vm->arch = NULL;
     k_free(vm->vcpus);
+    vm->vcpus = NULL;
     k_free(vm->vmem_domain);
-    if(vm->os->name) k_free(vm->os->name);
+    vm->vmem_domain = NULL;
+    k_free(vm->os->name);
+    vm->os->name = NULL;
     k_free(vm->os);
+    vm->os = NULL;
     zvm_overall_info->vms[vm->vmid] = NULL;
     k_free(vm);
     k_spin_unlock(&vm->spinlock, key);
