@@ -9,6 +9,7 @@
 #include <drivers/timer/arm_arch_timer.h>
 #include <drivers/timer/system_timer.h>
 #include <arch/arm64/timer.h>
+#include <sys/dlist.h>
 
 #include <_zvm/arm/vtimer.h>
 #include <_zvm/arm/vgic_common.h>
@@ -135,7 +136,9 @@ static void virt_ptimer_expiry(struct _timeout *t)
 
 	ctxt->cntp_ctl |= CNTV_CTL_IMASK_BIT;
 	vcpu = (struct vcpu*)ctxt->vcpu;
-
+	if(vcpu == NULL) {
+		return;
+	}
 	set_virq_to_vcpu(vcpu, virq_num);
 }
 

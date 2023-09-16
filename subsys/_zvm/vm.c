@@ -460,8 +460,9 @@ int vm_delete(struct vm *vm)
         vcpu = vm->vcpus[i];
         if(!vcpu) continue;
         vm->vcpus[i] = NULL;
-        
+
         vwork = vcpu->work;
+        vwork->vcpu_thread->vcpu_struct = NULL;
         k_free(vwork->vcpu_thread);
         vwork->vcpu_thread = NULL;
         k_free(vcpu->work);
