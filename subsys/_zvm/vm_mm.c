@@ -190,35 +190,11 @@ static int vm_ram_mem_create(struct vm_mem_domain *vmem_domain)
         va_base = LINUX_VMSYS_ENTRY;
         size = LINUX_VM_MEM_SIZE;
         pa_base = LINUX_VM_MEM_BASE;
-#ifndef CONFIG_VM_DYNAMIC_MEMORY
-        ARG_UNUSED(kpa_base);
-       
-#else
-        // kpa_base = k_malloc(LINUX_VM_IMG_SIZE + CONFIG_MMU_PAGE_SIZE);
-        // if(kpa_base == NULL){
-        //     ZVM_LOG_ERR("The heap memory is not enough\n");
-        //     return -EMMAO;
-        // }
-        // pa_base = ROUND_UP(kpa_base,CONFIG_MMU_PAGE_SIZE);
-        // pa_base = z_mem_phys_addr(pa_base);
-#endif
         break;
     case OS_TYPE_ZEPHYR:
         va_base = ZEPHYR_VMSYS_ENTRY;
         size = ZEPHYR_VM_MEM_SIZE;
         pa_base = ZEPHYR_VM_MEM_BASE;
-#ifndef CONFIG_VM_DYNAMIC_MEMORY
-        ARG_UNUSED(kpa_base);
-        
-#else
-        // kpa_base = k_malloc(ZEPHYR_VM_IMG_SIZE + CONFIG_MMU_PAGE_SIZE);
-        // if(kpa_base == NULL){
-        //     ZVM_LOG_ERR("The heap memory is not enough\n");
-        //     return -EMMAO;
-        // }
-        // pa_base = ROUND_UP(kpa_base,CONFIG_MMU_PAGE_SIZE);
-        // pa_base = z_mem_phys_addr(pa_base);
-#endif
         break;
     default:
         return -EMMAO;
@@ -226,17 +202,6 @@ static int vm_ram_mem_create(struct vm_mem_domain *vmem_domain)
     }
 
     return  create_vm_mem_vpart(vmem_domain, pa_base, va_base, size, MT_VM_NORMAL_MEM);
-
-// #ifdef CONFIG_VM_DYNAMIC_MEMORY
-//     SYS_DLIST_FOR_EACH_NODE_SAFE(&vmem_domain->idle_vpart_list,d_node,ds_node){
-//         vpart = CONTAINER_OF(d_node,struct vm_mem_partition,vpart_node);
-//         if(vpart->part_hpa_base == pa_base){
-//             vpart->part_kpa_base = kpa_base;
-//             break;
-//         }
-//     }
-// #endif
-//     return ret;
 }
 
 /**
@@ -303,7 +268,7 @@ int map_vpart_to_block(struct vm_mem_domain *vmem_domain,
         break;
     default:
         vm_mem_size = DEFAULT_VM_BLOCK_SIZE;
-        ZVM_LOG_WARN("Unknow os type!");
+        ZVM_LOG_WARN("Unknown os type!");
         break;
     }
 
@@ -323,33 +288,43 @@ int map_vpart_to_block(struct vm_mem_domain *vmem_domain,
 /**
  * @brief unMap virtual addr 'vpart' to physical addr 'block'.
  */
-// int unmap_vpart_to_block(struct vm_mem_domain *vmem_domain,
-//             struct vm_mem_partition *vpart)
-// {
-//     ARG_UNUSED(vmem_domain);
-//     int ret = 0;
+int unmap_vpart_to_block(struct vm_mem_domain *vmem_domain,
+            struct vm_mem_partition *vpart)
+{
+    int ret = 0;
+    uint64_t vm_mem_size;
 
-//     struct vm_mem_block *blk;
-//     struct _dnode *d_node, *ds_node;
+    struct vm_mem_block *blk;
+    struct _dnode *d_node, *ds_node;
+    struct  vm *vm = vmem_domain->vm;
 
-//      /* @TODO free block struct may be use here */
-//     SYS_DLIST_FOR_EACH_NODE_SAFE(&vpart->blk_list, d_node, ds_node){
-//         blk = CONTAINER_OF(d_node, struct vm_mem_block, vblk_node);
+    switch (vm->os->type) {
+    case OS_TYPE_LINUX:
+        vm_mem_size = LINUX_VM_BLOCK_SIZE;
+        break;
+    case OS_TYPE_ZEPHYR:
+        vm_mem_size = ZEPHYR_VM_BLOCK_SIZE;
+        break;
+    default:
+        vm_mem_size = DEFAULT_VM_BLOCK_SIZE;
+        ZVM_LOG_WARN("Unknown os type!");
+        break;
+    }
 
-//         if (blk->cur_blk_offset){
-//             continue;
-//         } else {
-//             ret = arch_unmap_vpart_to_block(vpart->area_start, vpart->area_size);
-//             if(ret){
-//                 return ret;
-//             }
-//         }
-//         break;
 
-//     }
+     /* @TODO free block struct may be use here */
+    SYS_DLIST_FOR_EACH_NODE_SAFE(&vpart->blk_list, d_node, ds_node){
+        blk = CONTAINER_OF(d_node, struct vm_mem_block, vblk_node);
 
-//     return ret;
-// }
+        ret = arch_unmap_vpart_to_block(vmem_domain->vm_mm_domain, blk->virt_base, 
+                                        vm_mem_size, MT_VM_NORMAL_MEM, vm->vmid);
+        if(ret){
+            return ret;
+        }
+    }
+
+    return ret;
+}
 
 static int vm_domain_init(struct k_mem_domain *domain, uint8_t num_parts,
 		      struct k_mem_partition *parts[], struct vm *vm)
@@ -473,7 +448,7 @@ static int vm_mem_domain_partition_add(struct vm_mem_domain *vmem_dm,
 	ret = arch_vm_mem_domain_partition_add(domain, p_idx, phys_start, vm->vmid);
 #else 
     if(vpart->part_hpa_base == LINUX_VM_MEM_BASE || vpart->part_hpa_base == ZEPHYR_VM_MEM_BASE)
-        ret = map_vpart_to_block(vmem_dm,vpart);
+        ret = map_vpart_to_block(vmem_dm, vpart);
     else 
         ret = arch_vm_mem_domain_partition_add(domain, p_idx, phys_start, vm->vmid);
 #endif
@@ -486,11 +461,11 @@ out:
 	return ret;
 }
 
-static int vm_mem_domain_partition_remove(struct vm_mem_domain *vmem_dm)
+static int vm_mem_domain_partition_remove(struct vm_mem_domain *vmem_dm,
+                    struct k_mem_partition *part, struct vm_mem_partition *vpart)
 {
     int p_idx;
     int ret = 0;
-    uintptr_t phys_start;
     struct k_mem_domain *domain;
     struct vm *vm;
     k_spinlock_key_t key;
@@ -499,17 +474,79 @@ static int vm_mem_domain_partition_remove(struct vm_mem_domain *vmem_dm)
     vm = vmem_dm->vm;
     key = k_spin_lock(&vm_mem_domain_lock);
 
-#ifdef CONFIG_ARCH_MEM_DOMAIN_SYNCHRONOUS_API
-    for(p_idx = 0;p_idx < vm_max_partitions; p_idx++) {
-        if(domain->partitions[p_idx].size != 0U){
-            ret = arch_vm_mem_domain_partition_remove(domain,p_idx,vm->vmid);
-        }
+    for (p_idx = 0; p_idx < vm_max_partitions; p_idx++) {
+		/* A zero-sized partition denotes it's a free partition */
+		if (domain->partitions[p_idx].start == part->start && 
+            domain->partitions[p_idx].size == part->size) {
+			domain->partitions[p_idx].size = 0;
+            domain->num_partitions--;
+            break;
+		}
+	}
+
+    if (p_idx >= vm_max_partitions) {
+        ret = -ENOSPC;
+        goto unlock_out;
     }
+
+#ifdef CONFIG_ARCH_MEM_DOMAIN_SYNCHRONOUS_API
+#ifndef CONFIG_VM_DYNAMIC_MEMORY
+    ret = arch_vm_mem_domain_partition_remove(domain, p_idx, vm->vmid);
+#else 
+    if(vpart->part_hpa_base == LINUX_VM_MEM_BASE || 
+        vpart->part_hpa_base == ZEPHYR_VM_MEM_BASE)
+    {
+        ret = unmap_vpart_to_block(vmem_dm, vpart);
+    }else 
+        ret = arch_vm_mem_domain_partition_remove(domain, p_idx, vm->vmid);         
 #endif
-    k_free(domain);
-    
+#endif
+
+unlock_out:    
     k_spin_unlock(&vm_mem_domain_lock,key);
 
+    return ret;
+}
+
+static int vm_mem_domain_partition_delete(struct vm_mem_domain *vmem_dm, struct vm_mem_partition *vpart)
+{
+    int ret = 0;
+    struct k_mem_domain *domain;
+    struct vm *vm;
+    struct _dnode *d_node, *ds_node;
+    struct vm_mem_block *blk;
+    k_spinlock_key_t key;
+
+    domain = vmem_dm->vm_mm_domain;
+    vm = vmem_dm->vm;
+    key = k_spin_lock(&vm_mem_domain_lock);
+
+#ifdef CONFIG_ARCH_MEM_DOMAIN_SYNCHRONOUS_API
+#ifndef CONFIG_VM_DYNAMIC_MEMORY
+    k_free(vpart->vm_mm_partition);
+    vpart->vm_mm_partition = NULL;
+    vpart->vmem_domain = NULL;
+#else 
+    if(vpart->part_hpa_base == LINUX_VM_MEM_BASE || 
+        vpart->part_hpa_base == ZEPHYR_VM_MEM_BASE)
+    {
+        SYS_DLIST_FOR_EACH_NODE_SAFE(&vpart->blk_list, d_node, ds_node){
+            blk = CONTAINER_OF(d_node, struct vm_mem_block, vblk_node);
+            sys_dlist_remove(&blk->vblk_node);
+            if (blk->phy_pointer != NULL)
+                k_free(blk->phy_pointer);
+            k_free(blk);
+        }
+    }else{
+        k_free(vpart->vm_mm_partition);
+        vpart->vm_mm_partition = NULL;
+        vpart->vmem_domain = NULL;
+    } 
+       
+#endif
+#endif
+    
+    k_spin_unlock(&vm_mem_domain_lock,key);
     return ret;
 }
 
@@ -554,25 +591,53 @@ int vm_mem_apart_remove(struct vm_mem_domain *vmem_dm)
     key = k_spin_lock(&vmem_dm->spin_mmlock);
 
     vm_mem_dm = vmem_dm->vm_mm_domain;
-    ret = vm_mem_domain_partition_remove(vmem_dm);
+
     SYS_DLIST_FOR_EACH_NODE_SAFE(&vmem_dm->mapped_vpart_list, d_node, ds_node){
         vpart = CONTAINER_OF(d_node, struct vm_mem_partition, vpart_node);
-        vmpart = vpart->vm_mm_partition;    
-    #ifdef CONFIG_VM_DYNAMIC_MEMORY
-        if(vm->vmid < ZVM_ZEPHYR_VM_NUM && vpart->part_hpa_size == ZEPHYR_VM_MEM_SIZE ||
-           vm->vmid >= ZVM_ZEPHYR_VM_NUM && vpart->part_hpa_size == LINUX_VM_MEM_SIZE){
-                k_free(vpart->part_kpa_base);
-           }
-    #endif
+        vmpart = vpart->vm_mm_partition; 
+        ret = vm_mem_domain_partition_remove(vmem_dm, vpart->vm_mm_partition, vpart);   
         sys_dlist_remove(&vpart->vpart_node);
-        k_free(vmpart);
-        k_free(vpart);
+        sys_dlist_append(&vmem_dm->idle_vpart_list, &vpart->vpart_node);
     }
    
     k_spin_unlock(&vmem_dm->spin_mmlock,key);
     return ret;
 }
 
+int vm_mem_apart_delete(struct vm_mem_domain *vmem_dm)
+{
+    int ret = 0;
+    k_spinlock_key_t key;
+    struct _dnode *d_node, *ds_node;
+    struct vm_mem_partition *vpart;
+    struct k_mem_partition  *vmpart;
+    struct k_mem_domain  *vm_mem_dm;
+    struct vm *vm;
+    
+    vm = vmem_dm->vm;
+
+    key = k_spin_lock(&vmem_dm->spin_mmlock);
+
+    vm_mem_dm = vmem_dm->vm_mm_domain;
+
+    SYS_DLIST_FOR_EACH_NODE_SAFE(&vmem_dm->idle_vpart_list, d_node, ds_node){
+        vpart = CONTAINER_OF(d_node, struct vm_mem_partition, vpart_node);
+        vmpart = vpart->vm_mm_partition; 
+        ret = vm_mem_domain_partition_delete(vmem_dm, vpart);   
+    #ifdef CONFIG_VM_DYNAMIC_MEMORY
+        if(vpart->part_hpa_base == LINUX_VM_MEM_BASE || 
+           vpart->part_hpa_base == ZEPHYR_VM_MEM_BASE){
+                k_free((void *)vpart->part_kpa_base);
+           }
+    #endif
+        sys_dlist_remove(&vpart->vpart_node);
+        k_free(vpart);
+    }
+   
+    k_spin_unlock(&vmem_dm->spin_mmlock,key);
+
+    return ret; 
+}
 
 /**
  * @brief add vmem_dm apart to this vm.
@@ -668,5 +733,38 @@ int vm_mem_domain_create(struct vm *vm)
 
     k_spin_unlock(&vmem_dm->spin_mmlock, key);
 
+    return 0;
+}
+
+/**
+ * @brief delete vm mm struct for this vm.
+ */
+int vm_mem_domain_delete(struct vm *vm)
+{
+    int ret;
+    k_spinlock_key_t key;
+    struct vm_mem_partition *vpart;
+    ARG_UNUSED(vpart);
+    struct vm_mem_domain *vmem_dm = vm->vmem_domain;
+
+    /* remove all the mapped partition in the vmem_domain */
+    ret = vm_mem_apart_remove(vmem_dm);
+    if (ret) {
+        ZVM_LOG_ERR("remove vm mem apart failed! \n");
+        k_spin_unlock(&vmem_dm->spin_mmlock, key);
+        return ret;
+    }
+    ret = vm_mem_apart_delete(vmem_dm);
+    if (ret) {
+        ZVM_LOG_WARN("delete vm mem apart failed! \n");
+        k_spin_unlock(&vmem_dm->spin_mmlock, key);
+        return ret;
+    }
+
+    /* vm'mm struct free here */
+    k_free(vmem_dm->vm_mm_domain);
+    vmem_dm->vm_mm_domain = NULL;
+    k_free(vmem_dm);
+    vm->vmem_domain = NULL;
     return 0;
 }

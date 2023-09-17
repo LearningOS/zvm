@@ -136,8 +136,6 @@ int vm_mem_init(struct vm *vm)
 {
     int ret = 0;
     struct vm_mem_domain *vmem_dm = vm->vmem_domain;
-    struct _dnode *d_node,*ds_node;
-    struct vm_mem_partition *vpart;
     uint64_t hpa_base;
     
     if (vmem_dm->is_init) {
@@ -360,7 +358,6 @@ int vm_vcpus_run(struct vm *vm)
 {
     uint16_t i=0;
     struct vcpu *vcpu;
-    struct k_thread *thread;
     k_spinlock_key_t key;
 
     key = k_spin_lock(&vm->spinlock);
@@ -384,7 +381,6 @@ int vm_vcpus_pause(struct vm *vm)
 {
     uint16_t i=0;
     struct vcpu *vcpu;
-    struct k_thread *thread, *cur_thread;
     k_spinlock_key_t key;
 
     key = k_spin_lock(&vm->spinlock);
@@ -452,8 +448,8 @@ int vm_delete(struct vm *vm)
         }
     }
 
-    /* remove all the partition in the vmem_domain */
-    ret = vm_mem_apart_remove(vmem_dm);
+    /* delete all the deleted partition in the vmem_domain*/
+    ret = vm_mem_domain_delete(vm);
 
     /* delete vcpu struct */
     for(int i = 0; i < vm->vcpu_num; i++){

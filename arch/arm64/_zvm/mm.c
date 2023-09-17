@@ -469,7 +469,7 @@ int arch_mmap_vpart_to_block(struct k_mem_domain *domain,uintptr_t phys, uintptr
 	uint64_t desc = get_vm_region_desc(attrs);
 	struct arm_mmu_ptables *domain_ptables = &domain->arch.ptables;
 
-	arch_vm_mmap_pre(dest_virt, phys, size,  attrs);
+	arch_vm_mmap_pre(dest_virt, phys, size, attrs);
 
 	desc |= phys;
 
@@ -477,17 +477,25 @@ int arch_mmap_vpart_to_block(struct k_mem_domain *domain,uintptr_t phys, uintptr
 
 	__ASSERT(((virt | phys | size) & (CONFIG_MMU_PAGE_SIZE - 1)) == 0,
 		 "address/size are not page aligned\n");
-	ret = vm_set_mapping(domain_ptables,virt,size,desc,true,invalid,vmid);
+	ret = vm_set_mapping(domain_ptables, virt, size, desc, true, invalid, vmid);
 
-	k_spin_unlock(&vm_xlat_lock,key);
+	k_spin_unlock(&vm_xlat_lock, key);
     return 0;
 }
 
-int arch_unmap_vpart_to_block(uintptr_t virt, size_t size)
-{
-    uintptr_t dest_virt = virt;
-	ARG_UNUSED(dest_virt);
+int arch_unmap_vpart_to_block(struct k_mem_domain *domain, uintptr_t virt, size_t size, uint32_t attrs, uint32_t vmid)
 
+{
+    int ret;
+	k_spinlock_key_t key;
+	struct arm_mmu_ptables *domain_ptables = &domain->arch.ptables;
+
+	__ASSERT(((virt | size) & (CONFIG_MMU_PAGE_SIZE - 1)) == 0,
+		 "address/size are not page aligned\n");
+
+	key = k_spin_lock(&vm_xlat_lock);
+	ret = vm_set_mapping(domain_ptables, virt, size, 0, true, false, vmid);
+	k_spin_unlock(&vm_xlat_lock,key);
     return 0;
 }
 
@@ -538,7 +546,7 @@ int arch_vm_mem_domain_partition_remove(struct k_mem_domain *domain,
 	struct arm_mmu_ptables *domain_ptables = &domain->arch.ptables;
 	struct k_mem_partition *ptn = &domain->partitions[partition_id];
 
-	ret =  vm_remove_map(domain_ptables,"vm-mmio-space",ptn->start,ptn->size,vmid);
+	ret =  vm_remove_map(domain_ptables, "vm-mmio-space", ptn->start, ptn->size, vmid);
 
 	return ret;
 }
