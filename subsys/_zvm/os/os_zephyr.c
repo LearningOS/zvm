@@ -42,12 +42,16 @@ int load_zephyr_image(struct vm_mem_domain *vmem_domain)
     char *dbuf, *sbuf;
     ARG_UNUSED(dbuf);
     ARG_UNUSED(sbuf);
+    ARG_UNUSED(dbuf);
+    ARG_UNUSED(sbuf);
     int ret = 0;
     uint64_t base_addr,base_size,image_base,image_size,phys,entry;
     struct _dnode *d_node, *ds_node;
     struct vm_mem_partition *vpart;
     struct vm_mem_block *blk;
     struct vm *this_vm = vmem_domain->vm;
+    ARG_UNUSED(blk);
+    ARG_UNUSED(this_vm);
     ARG_UNUSED(blk);
     ARG_UNUSED(this_vm);
 

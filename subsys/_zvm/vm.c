@@ -361,6 +361,7 @@ int vm_vcpus_run(struct vm *vm)
     uint16_t i=0;
     struct vcpu *vcpu;
     k_spinlock_key_t key;
+    ARG_UNUSED(thread);
 
     key = k_spin_lock(&vm->spinlock);
     for(i = 0; i < vm->vcpu_num; i++){
@@ -384,6 +385,8 @@ int vm_vcpus_pause(struct vm *vm)
     uint16_t i=0;
     struct vcpu *vcpu;
     k_spinlock_key_t key;
+    ARG_UNUSED(thread);
+    ARG_UNUSED(cur_thread);
 
     key = k_spin_lock(&vm->spinlock);
     for(i = 0; i < vm->vcpu_num; i++){
@@ -407,6 +410,7 @@ int vm_vcpus_halt(struct vm *vm)
     struct vcpu *vcpu;
     struct k_thread *thread;
     k_spinlock_key_t key;
+    ARG_UNUSED(thread);
     ARG_UNUSED(thread);
 
     key = k_spin_lock(&vm->spinlock);
