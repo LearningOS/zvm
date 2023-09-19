@@ -130,6 +130,14 @@ int vm_vdev_mem_create(struct vm_mem_domain *vmem_domain, uint64_t hpbase,
 int vm_mem_domain_create(struct vm *vm);
 
 /**
+ * @brief delete the vm mm struct of vm
+ * delete function has two steps to delete the vm mm.
+ * 1. remove the map in virt memory and phys memory.
+ * 2. free the physical memory that allocated to vm
+ */
+int vm_mem_domain_delete(struct vm *vm);
+
+/**
  * @brief add mm area to this vm's mm space.
  * This function do not used only by vm init function, if we want to
  * add memory area for this vm, we should use it too. And it will allocate

@@ -137,6 +137,8 @@ int vm_mem_init(struct vm *vm)
     int ret = 0;
     struct vm_mem_domain *vmem_dm = vm->vmem_domain;
     uint64_t hpa_base;
+    ARG_UNUSED(hpa_base);
+
     
     if (vmem_dm->is_init) {
         ZVM_LOG_WARN("Vm mem has been init before! \n");
@@ -405,6 +407,7 @@ int vm_vcpus_halt(struct vm *vm)
     struct vcpu *vcpu;
     struct k_thread *thread;
     k_spinlock_key_t key;
+    ARG_UNUSED(thread);
 
     key = k_spin_lock(&vm->spinlock);
     for(i = 0; i < vm->vcpu_num; i++){

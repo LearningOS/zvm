@@ -46,8 +46,6 @@ static int handle_ftrans_desc(int iss_dfsc, uint64_t pa_addr,
             struct esr_dabt_area *dabt, arch_commom_regs_t *regs)
 {
     int ret = 0;
-    uint16_t reg_index = dabt->srt;
-    uint64_t *reg_value;
 #ifdef CONFIG_VM_DYNAMIC_MEMORY
     struct vm *vm = get_current_vm();
     struct vm_mem_domain *vmem_domain = vm->vmem_domain;
@@ -83,6 +81,8 @@ static int handle_ftrans_desc(int iss_dfsc, uint64_t pa_addr,
         }
     }
 #else 
+    uint16_t reg_index = dabt->srt;
+    uint64_t *reg_value;
     ret = -ENOVDEV;
     ZVM_LOG_WARN("Do not support DYNAMIC MEMORY,VM's mem abort addr: %llx ! \n", pa_addr);
     reg_value = find_index_reg(reg_index, regs);
