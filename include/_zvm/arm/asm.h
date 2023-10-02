@@ -25,6 +25,19 @@
 #define DFSC_FT_PERM_L2             (0x0E)
 #define DFSC_FT_PERM_L3             (0x0F)
 
+/** Fault IFSC description */
+#define IFSC_FT_TRANS_L0            (0x04)
+#define IFSC_FT_TRANS_L1            (0x05)
+#define IFSC_FT_TRANS_L2            (0x06)
+#define IFSC_FT_TRANS_L3            (0x07)
+#define IFSC_FT_ACCESS_L0           (0x08)
+#define IFSC_FT_ACCESS_L1           (0x09)
+#define IFSC_FT_ACCESS_L2           (0x0A)
+#define IFSC_FT_ACCESS_L3           (0x0B)
+#define IFSC_FT_PERM_L0             (0x0C)
+#define IFSC_FT_PERM_L1             (0x0D)
+#define IFSC_FT_PERM_L2             (0x0E)
+#define IFSC_FT_PERM_L3             (0x0F)
 
 #define ARM_VM_SERROR_PENDING(x)	  !!((x) & (1U << 31))
 

@@ -26,6 +26,7 @@
 #include <_zvm/arm/vgic_v3.h>
 #include <_zvm/vm_mm.h>
 #include <_zvm/zvm.h>
+#include <_zvm/arm/vtimer.h>
 
 LOG_MODULE_DECLARE(ZVM_MODULE_NAME);
 
@@ -135,13 +136,9 @@ int vm_mem_init(struct vm *vm)
 {
     int ret = 0;
     struct vm_mem_domain *vmem_dm = vm->vmem_domain;
-    struct _dnode *d_node,*ds_node;
-    struct vm_mem_partition *vpart;
     uint64_t hpa_base;
     ARG_UNUSED(hpa_base);
-    ARG_UNUSED(vpart);
-    ARG_UNUSED(ds_node);
-    ARG_UNUSED(d_node);
+
     
     if (vmem_dm->is_init) {
         ZVM_LOG_WARN("Vm mem has been init before! \n");
@@ -363,7 +360,6 @@ int vm_vcpus_run(struct vm *vm)
 {
     uint16_t i=0;
     struct vcpu *vcpu;
-    struct k_thread *thread;
     k_spinlock_key_t key;
     ARG_UNUSED(thread);
 
@@ -388,7 +384,6 @@ int vm_vcpus_pause(struct vm *vm)
 {
     uint16_t i=0;
     struct vcpu *vcpu;
-    struct k_thread *thread, *cur_thread;
     k_spinlock_key_t key;
     ARG_UNUSED(thread);
     ARG_UNUSED(cur_thread);
@@ -415,6 +410,7 @@ int vm_vcpus_halt(struct vm *vm)
     struct vcpu *vcpu;
     struct k_thread *thread;
     k_spinlock_key_t key;
+    ARG_UNUSED(thread);
     ARG_UNUSED(thread);
 
     key = k_spin_lock(&vm->spinlock);
@@ -445,6 +441,7 @@ int vm_delete(struct vm *vm)
     struct vm_mem_domain *vmem_dm = vm->vmem_domain;
     struct vcpu *vcpu;
     struct vcpu_work *vwork;
+    struct virt_timer_context *ctxt;
 
     key = k_spin_lock(&vm->spinlock);
 
@@ -458,35 +455,53 @@ int vm_delete(struct vm *vm)
         }
     }
 
-    /* remove all the partition in the vmem_domain */
-    ret = vm_mem_apart_remove(vmem_dm);
+    /* delete all the deleted partition in the vmem_domain*/
+    ret = vm_mem_domain_delete(vm);
 
     /* delete vcpu struct */
     for(int i = 0; i < vm->vcpu_num; i++){
         vcpu = vm->vcpus[i];
         if(!vcpu) continue;
-        vwork = vcpu->work;
-        if(vwork){
-            k_free(vwork->vcpu_thread);
-        }
+        vm->vcpus[i] = NULL;
 
-        k_free(vcpu->arch);
-        k_free(vcpu->virq_struct);
+        vwork = vcpu->work;
+        vwork->vcpu_thread->vcpu_struct = NULL;
+        k_free(vwork->vcpu_thread);
+        vwork->vcpu_thread = NULL;
         k_free(vcpu->work);
+        vcpu->work = NULL;
+
+        ctxt = vcpu->arch->vtimer_context;
+        ctxt->vcpu = NULL;
+        k_free(ctxt);
+        vcpu->arch->vtimer_context = NULL;
+        k_free(vcpu->arch->vgicv3_context);
+        vcpu->arch->vgicv3_context = NULL;
+        k_free(vcpu->arch);
+        vcpu->arch = NULL;
+        k_free(vcpu->virq_struct);
+        vcpu->virq_struct = NULL;
         k_free(vcpu);
     }
 
 
-    /* remov vm's desc struct */
+    /* remove vm's desc struct */
     struct virt_irq_desc *desc = VGIC_DATA_VID(vm->vm_irq_block_data);
     k_free(desc);
     k_free(vm->vm_irq_block_data);
+    vm->vm_irq_block_data = NULL;
     k_free(vm->ops);
+    vm->ops = NULL;
     k_free(vm->arch);
+    vm->arch = NULL;
     k_free(vm->vcpus);
+    vm->vcpus = NULL;
     k_free(vm->vmem_domain);
-    if(vm->os->name) k_free(vm->os->name);
+    vm->vmem_domain = NULL;
+    k_free(vm->os->name);
+    vm->os->name = NULL;
     k_free(vm->os);
+    vm->os = NULL;
     zvm_overall_info->vms[vm->vmid] = NULL;
     k_free(vm);
     k_spin_unlock(&vm->spinlock, key);

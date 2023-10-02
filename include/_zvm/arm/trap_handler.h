@@ -52,6 +52,18 @@ struct esr_dabt_area {
 	uint64_t res	:27;	/* RES0 */
 };
 
+struct esr_iabt_area {
+	uint64_t ifsc   :6;    /* Instruction Fault status code*/
+	uint64_t res    :1;    /* RES0 */
+	uint64_t s1ptw  :1;    /* whether Fault on the stage 2 translation of an access for a stage 1 */
+	uint64_t re1    :1;    /* RES0 */
+	uint64_t ea     :1;    /* External abort type */
+	uint64_t fnv    :1;    /* FAR not valid */
+	uint64_t set    :2;    /* Synchronous Error Type. */
+	uint64_t res2   :12;   /* RES0 */
+};
+
+
 struct esr_sysreg_area {
 	uint64_t dire	:1;   /* Direction */
 	uint64_t crm	:4;    /* CRm */
