@@ -4,8 +4,14 @@
 
 QEMU platform
 ~~~~~~~~~~~~~~~~~~~~~
+1. 在zvm_workspace下运行以下命令(Export a Zephyr CMake package. This allows CMake to automatically load boilerplate code required for building Zephyr applications.)
 
-1. 在ZVM的工作目录下构建ZVM镜像
+.. code:: shell
+
+west zephyr-export
+
+
+2. 在ZVM的工作目录下构建ZVM镜像
 +++++++++++++++++++++++++++++++++++++++++++
 
 .. code:: shell
@@ -25,7 +31,7 @@ QEMU platform
    west build -b qemu_cortex_max_smp samples/_zvm 
 
 
-2. 生成ZVM镜像文件如下: 
+3. 生成ZVM镜像文件如下: 
 ++++++++++++++++++++++++++
 
 .. code:: shell
