@@ -28,7 +28,7 @@ block的大小和映射范围可以动态的变化，这样就实现了内存的
 (3)压缩分区
 ~~~~~~~~~~~~~~~~
 
-为了减少嵌入式系统的内存损耗，我们拟在ZVM 在内存初始化的过程中从 zephyr 
+为了减少嵌入式系统的内存损耗，我们拟在ZVM 在内存初始化的过程中从 zephyr
 的heap中分配了一块压缩分区，当内存紧张的时候，将会把一部分不常用的block压缩至压缩分区中，
 之后如果有请求再把它从压缩分区中恢复。我们采用 LZO 算法进行无损压缩，LZO 具有较高的压缩速度和较低的内存需求，
 缺点是压缩率不是很高，符合ZVM的使用场景。内存压缩方案概览图如下图所示。
@@ -101,8 +101,8 @@ ioprio成员用于指示该缓冲区中保存的I/O请求的优先级，值越�
 
 
 
-`Prev>> ZVM运行与调试 <https://gitee.com/cocoeoli/zvm/blob/master/zvm_doc/5_Running_and_Debugging.rst>`__
+`Prev>> ZVM运行与调试： <https://gitee.com/openeuler/zvm/blob/master/zvm_doc/5_Running_and_Debugging.rst>`__
 
 
-`Next>> ZVM后续规划 <https://gitee.com/cocoeoli/zvm/blob/master/zvm_doc/7_Todo_List.rst>`__
+`Next>> ZVM后续规划： <https://gitee.com/openeuler/zvm/blob/master/zvm_doc/7_Todo_List.rst>`__
 
