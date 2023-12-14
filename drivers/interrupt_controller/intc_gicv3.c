@@ -15,7 +15,7 @@
 #include <string.h>
 
 #ifdef CONFIG_ZVM
-#include <virtualization/arm/vgic_v3.h>
+#include <virtualization/vdev/vgic_v3.h>
 #endif
 
 /* Redistributor base addresses for each core */
@@ -174,13 +174,12 @@ void arm_gic_irq_enable(unsigned int intid)
 			else
 				sys_write64(vcpu->cpu << 8, IROUTER(GET_DIST_BASE(intid), intid));
 		}
-#elif	defined(CONFIG_SOC_QEMU_CORTEX_MAX) && defined(CONFIG_ZVM)
-		if(intid == 0x2a || intid == 0x2b){
-			struct vcpu *vcpu = _current_vcpu;
-			if(vcpu == NULL)
-				sys_write64(0x80000000, IROUTER(GET_DIST_BASE(intid), intid));
-			else
-				sys_write64(vcpu->cpu, IROUTER(GET_DIST_BASE(intid), intid));
+#elif	defined(CONFIG_ZVM)
+		struct vcpu *vcpu = _current_vcpu;
+		if(vcpu == NULL){
+			sys_write64(0x80000000, IROUTER(GET_DIST_BASE(intid), intid));
+		}else{
+			sys_write64(vcpu->cpu, IROUTER(GET_DIST_BASE(intid), intid));
 		}
 #else
 		sys_write64(0x80000000, IROUTER(GET_DIST_BASE(intid), intid));
@@ -248,15 +247,7 @@ void arm_gic_eoi(unsigned int intid)
 
 	/* (AP -> Pending) Or (Active -> Inactive) or (AP to AP) nested case */
 	write_sysreg(intid, ICC_EOIR1_EL1);
-
-#ifdef CONFIG_ZVM
-	/* For processing el2 hw timer schduler */
-#ifdef CONFIG_SOC_FVP_BASE_A55X4_A75X2
-	if(intid == 0x1A || intid == 0x0)
-		write_sysreg(intid, ICC_DIR_EL1);
-#endif
-
-#endif
+	isb();
 
 }
 
@@ -277,9 +268,11 @@ void gic_raise_sgi(unsigned int sgi_id, uint64_t target_aff,
 				   SGIR_IRM_TO_AFF, target_list);
 
 	__DSB();
-	/* In this stage, we call all the cpu except itself @TODO try to figure out why the 
-	affx cannot work well , I guess it may need to find the differece affx mechanism 
-	between qemu and fvp*/
+	/**
+	 * In this stage, we call all the cpu except itself @TODO try to figure out why the
+	 * affx cannot work well , I guess it may need to find the differece affx mechanism
+	 * between qemu and fvp.
+	*/
 	sgi_val |= BIT(40);
 	write_sysreg(sgi_val, ICC_SGI1R);
 	__ISB();

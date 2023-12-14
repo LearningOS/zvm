@@ -11,22 +11,17 @@
 #include <zephyr.h>
 #include <arch/arm64/exc.h>
 
-
+/* VM interrupt description MACRO */
 #define VM_SGI_VIRQ_NR		(16)
 #define VM_PPI_VIRQ_NR		(16)
-#define VM_SPI_VIRQ_NR 		(224)
-
-#define VM_LOCAL_VIRQ_NR	(VM_SGI_VIRQ_NR + VM_PPI_VIRQ_NR)
-#define VM_GLOBAL_VIRQ_NR   (VM_LOCAL_VIRQ_NR + VM_SPI_VIRQ_NR)
-
+#define VM_SPI_VIRQ_NR 		(256 - VM_SGI_VIRQ_NR - VM_PPI_VIRQ_NR)
 
 #define   AARCH64_INST_ADJUST    (0x04)
-
 
 /* HPFAR_EL2 addr mask */
 #define HPFAR_EL2_MASK			GENMASK(39,4)
 #define HPFAR_EL2_SHIFT			(4)
-#define HPFAR_EL2_PAGE_MASK   	GENMASK(12,0)
+#define HPFAR_EL2_PAGE_MASK   	GENMASK(11,0)
 #define HPFAR_EL2_PAGE_SHIFT	(12)
 
 struct vcpu;

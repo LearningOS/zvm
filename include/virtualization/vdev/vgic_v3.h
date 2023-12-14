@@ -13,12 +13,10 @@
 #include <spinlock.h>
 #include <drivers/interrupt_controller/gic.h>
 #include <arch/arm64/sys_io.h>
-
 #include <virtualization/vm_dev.h>
 #include <virtualization/vm_irq.h>
 #include <virtualization/zvm.h>
-#include <virtualization/arm/vgic_common.h>
-
+#include <virtualization/vdev/vgic_common.h>
 
 /* SGI mode */
 #define SGI_SIG_TO_LIST		(0)
@@ -27,13 +25,6 @@
 /* vgic macro here */
 #define VGIC_MAX_VCPU       64
 #define VGIC_UNDEFINE_ADDR  0xFFFFFFFF
-
-/* hardware registr state */
-#define VIRT_IRQ_STATE_INACTIVE		        (0b00)
-#define VIRT_IRQ_STATE_PENDING		        (0b01)
-#define VIRT_IRQ_STATE_ACTIVE		        (0b10)
-#define VIRT_IRQ_STATE_ACTIVE_AND_PENDING	(0b11)
-#define VIRT_IRQ_STATE_MASK                 (0b11)
 
 /* vgic action */
 #define ACTION_CLEAR_VIRQ	    BIT(0)
@@ -53,22 +44,39 @@
 #define GICH_HCR_LRENPIE  		(1 << 2)
 #define GICH_HCR_NPIE     		(1 << 3)
 
-/* 在枚举中定义常量和标签的宏的名称都是大写的 */
-/* System support list reg count */
-enum {
-	vgicv3_lr0,
-	vgicv3_lr1,
-	vgicv3_lr2,
-	vgicv3_lr3,
-	vgicv3_lr4,
-	vgicv3_lr5,
-	vgicv3_lr6,
-	vgicv3_lr7,
-	vgicv3_lrs_count,
-};
+/* list register */
+#define LIST_REG_GTOUP0			(0)
+#define LIST_REG_GROUP1			(1)
+#define LIST_REG_NHW_VIRQ		(0)
+#define LIST_REG_HW_VIRQ		(1)
+
+/* GICR registers offset from RDIST_base(n) */
+#define VGICR_CTLR				0x0000
+#define VGICR_IIDR				0x0004
+#define VGICR_TYPER				0x0008
+#define VGICR_STATUSR			0x0010
+#define VGICR_WAKER				0x0014
+#define VGICR_PROPBASER			0x0070
+#define VGICR_PENDBASER			0x0078
+#define VGICR_ISENABLER0		0x0100
+#define VGICR_ICENABLER0		0x0180
+#define VGICR_SGI_PENDING		0x0200
+#define VGICR_PIDR2				0xFFE8
+
+/* list register test and set */
+#define VGIC_LIST_REGS_TEST(id, vcpu)	\
+			((((struct vcpu *)vcpu)->arch->list_regs_map) \
+			& (1 << id))
+#define VGIC_LIST_REGS_UNSET(id, vcpu) ((((struct vcpu *)vcpu)->arch->list_regs_map)\
+			= ((((struct vcpu *)vcpu)->arch->list_regs_map)\
+			& (~(1 << id))))
+#define VGIC_LIST_REGS_SET(id, vcpu) ((((struct vcpu *)vcpu)->arch->list_regs_map)\
+			= ((((struct vcpu *)vcpu)->arch->list_regs_map)\
+			| (1 << id)))
+#define VGIC_ELRSR_REG_TEST(id, elrsr) ((1 << ((id)&0x1F)) & elrsr)
 
 /**
- * @brief vcpu vgicv3 vcpu interface.
+ * @brief vcpu vgicv3 register interface.
  */
 struct gicv3_vcpuif_ctxt {
    	uint64_t ich_lr0_el2;
@@ -95,9 +103,11 @@ struct gicv3_vcpuif_ctxt {
 };
 
 /**
- * @brief gicv3_lr register bit field.
+ * @brief gicv3_list_reg register bit field, which
+ * provides interrupt context information for the virtual
+ * CPU interface.
  */
-struct gicv3_lr{
+struct gicv3_list_reg {
 	uint64_t vINTID 	: 32;
 	uint64_t pINTID 	: 13;
 	uint64_t res0 		: 3;
@@ -110,34 +120,48 @@ struct gicv3_lr{
 };
 
 /**
- * @brief zvm gic info description
- */
-struct arch_gicv3_info {
+ * @brief Virtual generatic interrupt controller redistributor
+ * struct for each vm's vcpu.
+ * Each Redistributor defines four 64KB frames as follows:
+ * 1. RD_base
+ * 2. SGI_base
+ * 3. VLPI_base
+ * 4. Reserved
+ * @TODO: support vlpi later.
+*/
+struct virt_gic_gicr {
+	uint32_t vcpu_id;
 
-	/* number of list rigester array */
-    uint32_t lr_nums;
+	/* virtual gicr for emulating device for vm. */
+	uint32_t *gicr_rd_reg_base;
+	uint32_t *gicr_sgi_reg_base;
 
-    /* lowest prio level */
-    uint32_t prio_num;
+	/* vm's physical gicr address. */
+	uint32_t gicr_rd_base;
+	uint32_t gicr_sgi_base;
+	uint32_t gicr_rd_size;
+	uint32_t gicr_sgi_size;
 
-	/* list register control */
-    uint64_t ich_vtr_el2;
-
-	struct virt_gic_gicd gicd;
-	struct virt_gic_gicr *gicr[CONFIG_MAX_VCPU_PER_VM];
-
+	struct k_spinlock gicr_lock;
 };
 
 /**
  * @brief vgicv3 virtual device struct, for emulate device.
  */
 struct vgicv3_dev {
-	struct virt_dev v_dev;
 	struct virt_gic_gicd gicd;
-	struct virt_gic_gicr *gicr[CONFIG_MAX_VCPU_PER_VM];
-	int nr_lrs;
+	struct virt_gic_gicr *gicr[VGIC_RDIST_SIZE/VGIC_RD_SGI_SIZE];
 };
 
+/**
+ * @brief virtual gicv3 device information.
+*/
+struct gicv3_vdevice {
+	uint64_t gicd_base;
+	uint64_t gicd_size;
+	uint64_t gicr_base;
+	uint64_t gicr_size;
+};
 
 /**
  * @brief gic vcpu interface init.
@@ -159,16 +183,6 @@ int vgicv3_state_save(struct vcpu *vcpu, struct gicv3_vcpuif_ctxt *ctxt);
  * @brief send a virq to vm for el1 trap.
  */
 int gicv3_inject_virq(struct vcpu *vcpu, struct virt_irq_desc *desc);
-
-/**
- * @brief Get virq state from register.
- */
-uint8_t gicv3_get_lr_state(struct vcpu *vcpu, struct virt_irq_desc *virq);
-
-/**
- * @brief update virt irq flags aim to reset virq here.
- */
-int gicv3_update_lr(struct vcpu *vcpu, struct virt_irq_desc *desc, int action);
 
 /**
  * @brief gic redistribute vdev mem read.
@@ -200,30 +214,18 @@ int vgic_gicrrd_mem_write(struct vcpu *vcpu, struct virt_gic_gicr *gicr,
 int get_vcpu_gicr_type(struct virt_gic_gicr *gicr, uint32_t addr, uint32_t *offset);
 
 /**
- * @brief Init vgicv3 when ZVM module init.
- */
-int arch_vgicv3_init(void *op);
-
-
-/**
  * @brief raise a sgi signal to a vcpu.
  */
 int vgicv3_raise_sgi(struct vcpu *vcpu, unsigned long sgi_value);
 
 /**
- * @brief Create vm's interrupt controller.
- */
-int vm_intctrl_vdev_create(struct vm *vm);
+ * @brief init vgicv3 device for the vm.
+*/
+struct vgicv3_dev *vgicv3_dev_init(struct vm *vm);
 
-/**
- * @brief init virq control block for this vm.
- */
-int vgicv3_ctrlblock_create(struct device *unused, struct vm *vm);
-
-
-static ALWAYS_INLINE uint64_t gicv3_read_lr(uint8_t list_register)
+static ALWAYS_INLINE uint64_t gicv3_read_lr(uint8_t register_id)
 {
-	switch (list_register) {
+	switch (register_id) {
 	case 0:
 		return read_sysreg(ICH_LR0_EL2);
 	case 1:
@@ -245,9 +247,9 @@ static ALWAYS_INLINE uint64_t gicv3_read_lr(uint8_t list_register)
 	}
 }
 
-static ALWAYS_INLINE void gicv3_write_lr(uint8_t list_register, uint64_t value)
+static ALWAYS_INLINE void gicv3_write_lr(uint8_t register_id, uint64_t value)
 {
-	switch (list_register) {
+	switch (register_id) {
 	case 0:
 		write_sysreg(value, ICH_LR0_EL2);
 		break;
@@ -274,6 +276,54 @@ static ALWAYS_INLINE void gicv3_write_lr(uint8_t list_register, uint64_t value)
 		break;
 	default:
 		return;
+	}
+}
+
+/**
+ * @brief Get virq state from register.
+ */
+static ALWAYS_INLINE uint8_t gicv3_get_lr_state(struct vcpu *vcpu, struct virt_irq_desc *desc)
+{
+	uint64_t value;
+
+	if (desc->id >=  VGIC_TYPER_LR_NUM) {
+		return 0;
+	}
+	value = gicv3_read_lr(desc->id);
+	value = (value >> 62) & 0x03;
+
+	return ((uint8_t)value);
+}
+
+/**
+ * @brief Find the idle list register.
+*/
+static ALWAYS_INLINE uint8_t gicv3_get_idle_lr(struct vcpu *vcpu)
+{
+	uint8_t i;
+	for (i=0; i<VGIC_TYPER_LR_NUM; i++) {
+		if (!VGIC_LIST_REGS_TEST(i, vcpu)) {
+			return i;
+		}
+	}
+	return -1;
+}
+
+/**
+ * @brief update virt irq flags aim to reset virq here.
+ */
+static ALWAYS_INLINE void gicv3_update_lr(struct vcpu *vcpu, struct virt_irq_desc *desc,
+								int action, uint64_t value)
+{
+	switch (action) {
+	case ACTION_CLEAR_VIRQ:
+		gicv3_write_lr(desc->id, 0);
+		VGIC_LIST_REGS_UNSET(desc->id, vcpu);
+		break;
+	case ACTION_SET_VIRQ:
+		gicv3_write_lr(desc->id, value);
+		VGIC_LIST_REGS_SET(desc->id, vcpu);
+		break;
 	}
 }
 

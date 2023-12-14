@@ -12,7 +12,6 @@
 #include <stdint.h>
 #include <kernel/thread.h>
 #include <kernel_structs.h>
-
 #include <virtualization/zvm.h>
 #include <virtualization/os/os.h>
 #include <virtualization/vm_irq.h>
@@ -25,7 +24,7 @@
 #define VCPU_NAME_LEN       (32)
 #define RAMDISK_NAME_LEN    (32)
 
-#define VCPU_THREAD_STACKSIZE   (32768)
+#define VCPU_THREAD_STACKSIZE   (65536)
 #define VCPU_THREAD_PRIO        (1)
 
 /**
@@ -84,37 +83,34 @@ struct zvm_host_data {
 
 /**
  * @brief Information describes vcpu.
- *
- * version: V1.0:
- *    Just support one vcpu bind to one thread.
- *
  *  @TODO We support SMP later.
  */
 struct vcpu {
     struct vcpu_arch *arch;
     bool resume_signal;
     bool waitq_flag;
-    uint16_t vcpu_id;
 
-    /* corresponding physical cpu */
+    uint16_t vcpu_id;
     uint16_t cpu;
     uint16_t vcpu_state;
-
-    struct vm *vm;
-    struct vcpu_work *work;
+    uint16_t exit_type;
 
     /* vcpu timers record*/
     uint32_t hcpu_cycles;
     uint32_t runnig_cycles;
     uint32_t paused_cycles;
 
+    /* virt irq block for this vcpu */
+    struct vcpu_virt_irq_block virq_block;
+
+    struct vcpu *next_vcpu;
+    struct vcpu_work *work;
+    struct vm *vm;
+
     /* vcpu's thread wait queue */
     _wait_q_t *t_wq;
 
-    /* virq struct for this vcpu */
-    struct virq_struct *virq_struct;
-    struct _dnode vcpu_lists;
-    struct vcpu *next_vcpu;
+    sys_dlist_t vcpu_lists;
 };
 typedef struct vcpu vcpu_t;
 
@@ -181,21 +177,22 @@ struct vm {
     uint32_t vm_status;
 	uint32_t vcpu_num;
     uint32_t vtimer_offset;
-    struct vcpu **vcpus;
 
-    /* virtual memory space that allocate to this vm */
+    struct vm_vcpu_num vm_vcpu_id;
+    struct vm_virt_irq_block vm_irq_block;
+
+    struct k_spinlock spinlock;
+
+    struct vcpu **vcpus;
+    struct vm_arch *arch;
     struct vm_mem_domain *vmem_domain;
     struct os *os;
 
     /* bind the vm and the os type ops */
     struct zvm_ops *ops;
-    struct vm_arch *arch;
-    sys_dlist_t vdev_list;
-    struct vm_vcpu_num vm_vcpu_id;
 
-    /* vm irq control block */
-    void *vm_irq_block_data;
-    struct k_spinlock spinlock;
+    /* store the vm's dev list */
+    sys_dlist_t vdev_list;
 };
 
 int vm_ops_init(struct vm *vm);
@@ -209,7 +206,7 @@ int vm_ops_init(struct vm *vm);
  * then allocate physical space to these block.
  * 4. build page table from vpart virt address to block physical address.
  *
- * @param vm: The vm that need to init mem
+ * @param vm: The vm which memory need to be init.
  * @return int 0 for success
  */
 int vm_mem_init(struct vm *vm);
@@ -219,7 +216,6 @@ int vm_vcpus_init(struct vm *vm);
 int vm_vcpus_run(struct vm *vm);
 int vm_vcpus_pause(struct vm *vm);
 int vm_vcpus_halt(struct vm *vm);
-int vm_irq_block_create(struct vm *vm);
 int vm_delete(struct vm *vm);
 
 /**

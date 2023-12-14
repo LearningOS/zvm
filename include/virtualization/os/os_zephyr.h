@@ -9,22 +9,19 @@
 
 #include <zephyr.h>
 #include <stdint.h>
-
 #include <virtualization/arm/mm.h>
 
-
-
-/* Get vm image info from dts file */
-#define ZEPHYR_VM_MEM_BASE      DT_REG_ADDR(DT_PATH(vm_zephyr_space, ZEPHYR_VMMM_STRING))
-#define ZEPHYR_VM_MEM_SIZE      DT_REG_SIZE(DT_PATH(vm_zephyr_space, ZEPHYR_VMMM_STRING))
-#define ZEPHYR_VMSYS_ENTRY      DT_PROP(DT_PATH(vm_zephyr_space, ZEPHYR_VMMM_STRING), vm_reg)
-#define ZEPHYR_VM_IMG_SIZE      DT_PROP(DT_PATH(vm_zephyr_space, ZEPHYR_VMMM_STRING), img_sz)
-
 /**
- * @brief load zephyr image from other memory address to allocated address
- */
+ * ZEPHYR_VM_IMAGE_BASE presents that the zephyr image base
+ * in the ddr(@TODO: In the disk better). And ZEPHYR_VM_IMAGE_SIZE
+ * presents the zephyr image size in the ddr.
+*/
+#define ZEPHYR_VM_IMAGE_BASE    DT_REG_ADDR(DT_NODELABEL(zephyr_ddr))
+#define ZEPHYR_VM_IMAGE_SIZE    DT_REG_SIZE(DT_NODELABEL(zephyr_ddr))
+#define ZEPHYR_VMSYS_BASE       DT_PROP(DT_NODELABEL(zephyr_ddr), vm_reg_base)
+#define ZEPHYR_VMSYS_SIZE       DT_PROP(DT_NODELABEL(zephyr_ddr), vm_reg_size)
+
+
 int load_zephyr_image(struct vm_mem_domain *vmem_domain);
-
-
 
 #endif /* __ZVM_OS_ZEPHYR_H_ */

@@ -1,6 +1,6 @@
 /*
  * Copyright 2021-2022 HNU
- * 
+ *
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -10,27 +10,12 @@
 #include <zephyr.h>
 #include <stdint.h>
 
-
-
 struct getopt_state;
 
 #define OS_NAME_LENGTH 32
 
 /* Default vcpu num is 1 */
 #define VM_DEFAULT_VCPU_NUM     (1)
-
-
-#ifdef CONFIG_SOC_FVP_BASE_A55X4_A75X2
-
-#define ZEPHYR_VMMM_STRING  memory_a0000000
-#define LINUX_VMMM_STRING   memory_b0000000
-
-#elif CONFIG_SOC_QEMU_CORTEX_MAX
-
-#define ZEPHYR_VMMM_STRING  memory_f2000000
-#define LINUX_VMMM_STRING   memory_f3000000
-
-#endif /* CONFIG_SOC_FVP_BASE_A55X4_A75X2 */
 
 
 /* For clear warning for unknow reason */
@@ -44,10 +29,6 @@ enum {
     OS_TYPE_MAX = 3,
 };
 
-/**
- * @brief A descriptor of os
- *
- */
 struct os {
     char *name;
     uint16_t type;
@@ -56,13 +37,10 @@ struct os {
     uint16_t area_num;
     uint64_t vm_virt_base;
 
-    /* vm image's code entry */
+    /* os's code entry */
     uint64_t code_entry_point;
 
-    /* vm image's base address */
-    uint64_t os_mem_base;
-
-    /* vm image's size */
+    /* os's memory size of template */
     uint64_t os_mem_size;
 };
 

@@ -10,42 +10,41 @@
 #include <sys/printk.h>
 #include <init.h>
 #include <logging/log.h>
-
 #include <virtualization/zvm.h>
 #include <virtualization/os/os.h>
 #include <virtualization/os/os_zephyr.h>
 #include <virtualization/os/os_linux.h>
 #include <virtualization/vm.h>
-#include <virtualization/arm/cpu.h>
-#include <virtualization/vdev/uart.h>
 #include <virtualization/vm_dev.h>
+#include <virtualization/vdev/virt_device.h>
 
 LOG_MODULE_REGISTER(ZVM_MODULE_NAME);
 
+extern const struct device __device_start[];
+extern const struct device __device_end[];
+
 struct zvm_manage_info *zvm_overall_info;       /*@TODO,This may need to replace by macro later*/
+static struct zvm_dev_lists  zvm_overall_dev_lists;
 
-/* overall dev list in zvm system */
-struct zvm_dev_lists  zvm_overall_dev_lists;
-
-/* All default vm infomation */
+/**
+ * Template of zephyr and linux os.
+*/
 z_vm_info_t z_overall_vm_infos[] = {
-    /* vm0: default zephyr os*/
     {
-        .entry_point = ZEPHYR_VMSYS_ENTRY,
-        .vm_virt_base = ZEPHYR_VMSYS_ENTRY,
-        .vm_image_base = ZEPHYR_VM_MEM_BASE,
-        .vm_image_size = ZEPHYR_VM_MEM_SIZE,
-        .vm_image_imsz = ZEPHYR_VM_IMG_SIZE,
+        .entry_point = ZEPHYR_VMSYS_BASE,
+        .vm_virt_base = ZEPHYR_VMSYS_BASE,
+        .vm_sys_size = ZEPHYR_VMSYS_SIZE,
+        .vm_image_base = ZEPHYR_VM_IMAGE_BASE,
+        .vm_image_size = ZEPHYR_VM_IMAGE_SIZE,
         .vcpu_num = VM_DEFAULT_VCPU_NUM,
         .vm_os_type = OS_TYPE_ZEPHYR,
     },
-    /* vm1: init linux os */
     {
-        .entry_point = LINUX_VMSYS_ENTRY,
-        .vm_virt_base = LINUX_VMSYS_ENTRY,
-        .vm_image_base = LINUX_VM_MEM_BASE,
-        .vm_image_size = LINUX_VM_MEM_SIZE,
-        .vm_image_imsz = LINUX_VM_IMG_SIZE,
+        .entry_point = LINUX_VMSYS_BASE,
+        .vm_virt_base = LINUX_VMSYS_BASE,
+        .vm_sys_size = LINUX_VMSYS_SIZE,
+        .vm_image_base = LINUX_VM_IMAGE_BASE,
+        .vm_image_size = LINUX_VM_IMAGE_SIZE,
         .vcpu_num = VM_DEFAULT_VCPU_NUM,
         .vm_os_type = OS_TYPE_LINUX,
     },
@@ -190,22 +189,74 @@ static int zvm_overall_init(void)
 }
 
 /**
- * @brief This function aim to add physical dev info to zvm system for dev allocate to vm.
- * 1. Find all available idle dev on board and get it dev info(eg. address).
- * 2. Build a idle dev list for the zvm system, VM init function can get dev info from it.
- * 3. Each list node is a struct that store the dev's info
- * Now it just allocate uart dev for vm.
+ * @brief Add all the passthrough device to the zvm_overall_list.
+*/
+int zvm_init_idle_device(const struct device *dev, struct virt_dev *vdev,
+                            struct zvm_dev_lists *dev_list)
+{
+    uint16_t name_len;
+    struct virt_dev *vm_dev = vdev;
+    
+    /*TODO：Determine whether to connect directly based on device type*/
+    vm_dev->dev_pt_flag = true;
+
+    if(strcmp(((struct virt_device_config *)dev->config)->device_type, "virtio") == 0) {
+        vm_dev->shareable = true;
+    } else {
+        vm_dev->shareable = false;
+    }
+
+    name_len = strlen(dev->name);
+    name_len = name_len > VIRT_DEV_NAME_LENGTH ? VIRT_DEV_NAME_LENGTH : name_len;
+    strncpy(vm_dev->name, dev->name, name_len);
+    vm_dev->name[name_len] = '\0';
+
+    vm_dev->vm_vdev_paddr = ((struct virt_device_config *)dev->config)->reg_base;
+    vm_dev->vm_vdev_vaddr = VM_DEVICE_INVALID_BASE;
+    vm_dev->vm_vdev_size = ((struct virt_device_config *)dev->config)->reg_size;
+    vm_dev->hirq = ((struct virt_device_config *)dev->config)->hirq_num;
+    vm_dev->virq = VM_DEVICE_INVALID_VIRQ;
+    vm_dev->vm = NULL;
+
+    vm_dev->priv_data = (void *)dev;
+
+    printk("Init passthrough device %s successful! \n", vm_dev->name);
+
+    sys_dnode_init(&vm_dev->vdev_node);
+    sys_dlist_append(&dev_list->dev_idle_list, &vm_dev->vdev_node);
+
+    return 0;
+}
+
+/**
+ * @brief Provide physical dev info to zvm system:
+ * 1. Find all available devices information on the board;
+ * 2. Build a idle dev list for the system;
+ * 3. VM init function can get dev info from it.
  * @return int
  */
-static int zvm_dev_list_init()
+static int zvm_devices_list_init(void)
 {
+    struct virt_dev *vm_dev;
+    const struct device *dev;
 
-    /* init totle list */
     sys_dlist_init(&zvm_overall_dev_lists.dev_idle_list);
     sys_dlist_init(&zvm_overall_dev_lists.dev_used_list);
 
-    /* init uart dev */
-    zvm_add_uart_dev(&zvm_overall_dev_lists);
+    /* scan the host dts and get the device list */
+	for (dev = __device_start; dev != __device_end; dev++) {
+        /**
+         * through the `init_res` to judge whether the device is
+         *  ready to allocate to vm.
+         */
+		if (dev->state->init_res == VM_DEVICE_INIT_RES) {
+            vm_dev = (struct virt_dev*)k_malloc(sizeof(struct virt_dev));
+            if (vm_dev == NULL) {
+                return -ENOMEM;
+            }
+            zvm_init_idle_device(dev, vm_dev, &zvm_overall_dev_lists);
+		}
+	}
 
     return 0;
 }
@@ -233,23 +284,19 @@ static int zvm_init(const struct device *dev)
     int ret = 0;
     void *op = NULL;
 
-    /* Hardware feature check for zvm */
     ret = zvm_arch_init(op);
     if (ret) {
-       /* error code is passed by zvm_arch_init */
        ZVM_LOG_ERR("zvm_arch_init failed here ! \n");
        return ret;
     }
 
-    /* init overall area here */
     ret = zvm_overall_init();
     if (ret) {
         ZVM_LOG_ERR("Init zvm_overall struct error. \n ZVM init failed ! \n");
         return ret;
     }
 
-    /* init zvm dev info */
-    ret = zvm_dev_list_init();
+    ret = zvm_devices_list_init();
     if (ret) {
         ZVM_LOG_ERR("Init zvm_dev_list struct error. \n ZVM init failed ! \n");
         return ret;

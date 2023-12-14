@@ -7,7 +7,6 @@
 #include <zephyr.h>
 #include <init.h>
 #include <device.h>
-
 #include <virtualization/zvm.h>
 #include <virtualization/vm_dev.h>
 #include <virtualization/arm/mm.h>
@@ -15,16 +14,12 @@
 #include <virtualization/arm/cpu.h>
 #include <virtualization/arm/asm.h>
 #include <virtualization/arm/vtimer.h>
-#include <virtualization/arm/vgic_v3.h>
+#include <virtualization/vdev/vgic_v3.h>
 
 LOG_MODULE_DECLARE(ZVM_MODULE_NAME);
 
-
 static uint64_t wzr_reg = 0;
 
-/**
- * @brief Gets the value of the register.
- */
 static inline uint64_t* find_index_reg(uint16_t index, arch_commom_regs_t *regs)
 {
     uint64_t *value;
@@ -43,15 +38,28 @@ static int handle_ftrans_desc(int iss_dfsc, uint64_t pa_addr,
             struct esr_dabt_area *dabt, arch_commom_regs_t *regs)
 {
     int ret = 0;
+    struct vcpu *vcpu = _current_vcpu;
+
 #ifdef CONFIG_VM_DYNAMIC_MEMORY
     /* TODO: Add dynamic memory allocate. */
-#else 
+#else
     uint16_t reg_index = dabt->srt;
     uint64_t *reg_value;
-    ret = -ENOVDEV;
-    ZVM_LOG_WARN("Do not support DYNAMIC MEMORY,VM's mem abort addr: %llx ! \n", pa_addr);
-    reg_value = find_index_reg(reg_index, regs);
-    *reg_value = 0xfefefefefefefefe;
+
+    /* check that if it is a device memory fault */
+    ret = handle_vm_device_emulate(vcpu->vm, pa_addr);
+    if(ret){
+        reg_value = find_index_reg(reg_index, regs);
+        *reg_value = 0xfefefefefefefefe;
+        ZVM_LOG_INFO("VM's mem abort addr: 0x%llx ! \n", pa_addr);
+        /**
+         * if the device is allocated, whether it can be emulated
+         * by virtIO?
+        */
+    }else{
+        vm_mem_domain_partitions_add(vcpu->vm->vmem_domain);
+        vcpu->arch->ctxt.regs.pc -= AARCH64_INST_ADJUST;
+    }
 #endif
     return ret;
 }
@@ -61,15 +69,43 @@ static int handle_faccess_desc(int iss_dfsc, uint64_t pa_addr,
 {
     int ret;
     uint16_t reg_index = dabt->srt;
+    uint16_t iss_isv, iss_sas, size;
     uint64_t addr = pa_addr, *reg_value;
+
+    iss_isv = dabt->isv;
+    
+    if (!iss_isv) {
+        ZVM_LOG_WARN("Instruction syndrome not valid\n");
+        return -EFAULT;
+    }
 
     reg_value = find_index_reg(reg_index, regs);
     if (reg_value == NULL) {
         reg_value = &wzr_reg;
     }
 
-    ret = vdev_mmio_abort(regs, dabt->wnr, addr, reg_value);
-    if (ret) {
+    iss_sas = dabt->sas;
+
+    switch (iss_sas) {
+    case 0:
+        size = 1;
+        break;
+    case 1:
+        size = 2;
+        break;
+    case 2:
+        size = 4;
+        break;
+    case 3:
+        size = 8;
+        break;
+    default:
+        ZVM_LOG_WARN("unsupport data size\n");
+        return -EFAULT;
+    }
+
+    ret = vdev_mmio_abort(regs, dabt->wnr, addr, reg_value, size);
+    if (ret < 0) {
         ZVM_LOG_WARN("Handle mmio read/write failed! The addr: %llx \n", addr);
         return -ENODEV;
     }
@@ -268,7 +304,6 @@ int arch_vm_trap_sync(struct vcpu *vcpu)
 
     esr_elx = vcpu->arch->fault.esr_el2;
     arch_ctxt = &vcpu->arch->ctxt.regs;
-
     switch (GET_ESR_EC(esr_elx)) {
         case 0b000000: /* 0x00: "Unknown reason" */
             err = cpu_unknwn_sync(arch_ctxt, esr_elx);
@@ -286,7 +321,7 @@ int arch_vm_trap_sync(struct vcpu *vcpu)
         case 0b000110: /* 0x06 */
             goto handler_failed;
             break;
-        case 0b000111: /* 0x07: "Trapped access to SVE, Advanced SIMD, or 
+        case 0b000111: /* 0x07: "Trapped access to SVE, Advanced SIMD, or
                 floating-point functionality" */
             err = cpu_simd_fp_sync(arch_ctxt, esr_elx);
             break;
@@ -337,7 +372,6 @@ int arch_vm_trap_sync(struct vcpu *vcpu)
         default:
             goto handler_failed;
 	}
-
     fix_esr_elx = AARCH64_INST_ADJUST;
     vcpu->arch->ctxt.regs.pc += fix_esr_elx;
     return err;
@@ -350,14 +384,10 @@ handler_failed:
 void* z_vm_lower_sync_handler(uint64_t esr_elx)
 {
     struct vcpu *vcpu = _current_vcpu;
-
-    /* May be we should update virq signal here@TODO */
     if (vcpu == NULL) {
-        /* error process here */
         ZVM_LOG_WARN("Get vcpu struct failed ");
     }
 
-	/* Get esr_elx from reg */
 	vcpu->arch->fault.esr_el2 = esr_elx;
     return (void*)vcpu;
 }
@@ -365,13 +395,10 @@ void* z_vm_lower_sync_handler(uint64_t esr_elx)
 void* z_vm_lower_irq_handler(z_arch_esf_t *esf_ctxt)
 {
     ARG_UNUSED(esf_ctxt);
-    struct vcpu *vcpu;
-
-    vcpu = _current->vcpu_struct;
+    struct vcpu *vcpu = _current_vcpu;
     if (vcpu == NULL) {
-        /* error process here */
         ZVM_LOG_WARN("Get vcpu struct failed ");
     }
 
-    return vcpu;
+    return (void *)vcpu;
 }

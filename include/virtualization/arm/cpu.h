@@ -194,16 +194,19 @@ struct vcpu_arch {
     uint64_t host_mdcr_el2;
     uint64_t guest_mdcr_el2;
 
+    /* arm gic list register bitmap for recording used lr */
+    uint64_t list_regs_map;
+
     /* Exception information. */
     struct vcpu_fault_info fault;
 
-    struct gicv3_vcpuif_ctxt *vgicv3_context;
     struct virt_timer_context *vtimer_context;
-
+    void *virq_data;
 };
 typedef struct vcpu_arch vcpu_arch_t;
 
-/* hyp_vector function */
+/* vector and hyp_vector function */
+extern void *_vector_table[];
 extern void _hyp_vector_table(void);
 
 /**
@@ -212,7 +215,7 @@ extern void _hyp_vector_table(void);
 int zvm_arch_init(void *op);
 
 /**
- * @brief For init vcpu content before run vcpu.
+ * @brief init vcpu arch related struct here.
  */
 int arch_vcpu_init(struct vcpu *vcpu);
 void arch_vcpu_context_save(struct vcpu *vcpu);

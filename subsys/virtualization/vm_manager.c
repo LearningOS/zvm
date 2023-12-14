@@ -13,7 +13,7 @@
 #include <virtualization/os/os_zephyr.h>
 #include <virtualization/os/os_linux.h>
 #include <virtualization/zvm.h>
-#include <virtualization/arm/vgic_v3.h>
+#include <virtualization/vdev/vgic_v3.h>
 
 LOG_MODULE_DECLARE(ZVM_MODULE_NAME);
 
@@ -51,9 +51,9 @@ int zvm_new_guest(size_t argc, char **argv)
 		return ret;
 	}
 
-	ret = vm_irq_block_create(new_vm);
+	ret = vm_irq_block_init(new_vm);
 	if (ret < 0) {
-        ZVM_LOG_WARN(" Init vm's vm_irq_block_data error!\n");
+        ZVM_LOG_WARN(" Init vm's irq block error!\n");
         return ret;
     }
 
@@ -63,19 +63,12 @@ int zvm_new_guest(size_t argc, char **argv)
 		return -ENXIO;
 	}
 
-	ret = vm_virq_block_desc_init(new_vm, NULL);
-    if (ret) {
-        ZVM_LOG_WARN("Init vm's vm_irq_block_data error \n");
-        return  ret;
-    }
-
-	ret = vm_vdevs_init(new_vm);
+	ret = vm_device_init(new_vm);
 	if (ret) {
 		ZVM_LOG_WARN(" Init vm's virtual device error! \n");
 		return ret;
 	}
 
-	/* Allocate memory and build mapping */
    	ret = vm_mem_init(new_vm);
 	if(ret < 0){
 		return ret;
@@ -93,11 +86,11 @@ int zvm_new_guest(size_t argc, char **argv)
 	switch (new_vm->os->type) {
 	case OS_TYPE_LINUX:
 		ZVM_LOG_INFO("|******\t VMEM SIZE: \t %d(M) \t******| \n",
-		LINUX_VM_MEM_SIZE/(1024*1024));
+		LINUX_VMSYS_SIZE/(1024*1024));
 		break;
 	case OS_TYPE_ZEPHYR:
 		ZVM_LOG_INFO("|******\t VMEM SIZE:  \t %d(M) \t\t******| \n",
-		ZEPHYR_VM_MEM_SIZE/(1024*1024));
+		ZEPHYR_VMSYS_SIZE/(1024*1024));
 		break;
 	default:
 		ZVM_LOG_INFO("|******\t OTHER VM, NO MEMORY MSG \t\t******| \n");

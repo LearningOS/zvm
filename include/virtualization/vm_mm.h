@@ -28,9 +28,10 @@
 #define ZEPHYR_VM_BLOCK_SIZE    (1UL << ZEPHYR_BLK_MEM_SHIFT)    //64K
 #define LINUX_VM_BLOCK_SIZE     (1UL << LINUX_BLK_MEM_SHIFT)     //2M
 
-/* The max vmid is CONFIG_MAX_VM_NUM 
- * Zephyr's ID is placed in the first half 
- * Linux's ID is placed in the second half 
+/**
+ * The max vmid is CONFIG_MAX_VM_NUM
+ * Zephyr's ID is placed in the first half
+ * Linux's ID is placed in the second half
  */
 #define ZVM_ZEPHYR_VM_NUM (CONFIG_MAX_VM_NUM/2 + CONFIG_MAX_VM_NUM%2)
 #define ZVM_LINUX_VM_NUM  (CONFIG_MAX_VM_NUM/2)
@@ -42,7 +43,7 @@ struct vm;
 /**
  * @brief vm_mem_block record the translation relation of virt addr to phy addr
  */
-struct vm_mem_block{
+struct vm_mem_block {
     uint8_t     *phy_pointer;
 
     /* block num of this vpart */
@@ -60,9 +61,15 @@ struct vm_mem_block{
  */
 struct vm_mem_partition {
 
-    /* memory partition of vm*/
+    /* Virtual memory info for this vpart. */
     struct k_mem_partition *vm_mm_partition;
 
+    /**
+     * Store the physical memory info for
+     * this vpart. It is not the image's base
+     * and size, but the physical memory allocate
+     * to vm.
+    */
     uint64_t part_hpa_base;
     uint64_t part_hpa_size;
 
@@ -84,15 +91,17 @@ struct vm_mem_partition {
 /**
  * @brief vm_mem_domain describe the full virtual address space of the vm.
  */
-struct vm_mem_domain{
+struct vm_mem_domain {
     bool is_init;
 
     /* A vm is bind to a domain */
     struct k_mem_domain *vm_mm_domain;
     uint64_t    pgd_addr;
 
-    /* vm_mem_partition list for mapped and idle list, some dev that used will
-        in mapped list, otherwise in idle list.  */
+    /**
+     * vm_mem_partition list for mapped and idle list,
+     * some dev that used will in mapped list, otherwise in idle list.
+    */
     sys_dlist_t idle_vpart_list;
     sys_dlist_t mapped_vpart_list;
 
@@ -141,8 +150,8 @@ int vm_mem_domain_create(struct vm *vm);
  */
 int vm_dynmem_apart_add(struct vm_mem_domain *vmem_dm);
 
-/* Add area partition to vm memory struct */
-int vm_mem_apart_add(struct vm_mem_domain *vmem_dm);
+/* Add area partitions to vm memory domain */
+int vm_mem_domain_partitions_add(struct vm_mem_domain *vmem_dm);
 
 /* Remove area partition from the vm memory struct */
 int vm_mem_apart_remove(struct vm_mem_domain *vmem_dm);
@@ -151,5 +160,20 @@ int vm_mem_apart_remove(struct vm_mem_domain *vmem_dm);
  * @brief init vm's domain
  */
 int arch_vm_mem_domain_init(struct k_mem_domain *domain, uint32_t vmid);
+
+/**
+ * @brief translate guest physical address to host physical address
+ * 
+ * @param vm the pointer to guest
+ * @param gpa guset physical address need to be translate
+ * @return uint64_t host physical address
+ */
+uint64_t vm_gpa_to_hpa(struct vm *vm, uint64_t gpa, struct vm_mem_partition *vpart);
+
+void vm_host_memory_read(uint64_t hpa, void *dst, size_t len);
+void vm_host_memory_write(uint64_t hpa, void *src, size_t len);
+
+void vm_guest_memory_read(struct vm *vm, uint64_t gpa, void *dst, size_t len);
+void vm_guest_memory_write(struct vm *vm, uint64_t gpa, void *src, size_t len);
 
 #endif /* ZEPHYR_INCLUDE_ZVM_VM_MM_H_ */

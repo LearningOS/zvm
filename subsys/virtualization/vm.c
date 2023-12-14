@@ -23,7 +23,7 @@
 
 #include <virtualization/arm/mm.h>
 #include <virtualization/arm/cpu.h>
-#include <virtualization/arm/vgic_v3.h>
+#include <virtualization/vdev/vgic_v3.h>
 #include <virtualization/vm_mm.h>
 #include <virtualization/zvm.h>
 
@@ -76,7 +76,7 @@ static void z_list_vm_info(uint16_t vmid)
     default:
         ZVM_LOG_WARN("This vm status is invalid!\n");
         return;
-	}	
+	}
 
     mem_size = vm->os->os_mem_size / (1024*1024);
     printk("|***%d  %s\t%d\t%d \t%s ***| \n", vm->vmid,
@@ -84,13 +84,9 @@ static void z_list_vm_info(uint16_t vmid)
 
 }
 
-/**
- * @brief list all vm's info.
- */
 static void z_list_all_vms_info(void)
 {
     uint16_t i;
-
 
     printk("\n|******************** All VMS INFO *******************|\n");
     printk("|***vmid name \t    vcpus    vmem(M)\tstatus ***|\n");
@@ -98,12 +94,8 @@ static void z_list_all_vms_info(void)
         if(BIT(i) & zvm_overall_info->alloced_vmid)
             z_list_vm_info(i);
     }
-
 }
 
-/**
- * @brief Process vm exit for pause or delete vm now.
- */
 int vm_ipi_handler(struct vm *vm)
 {
     int ret;
@@ -128,50 +120,22 @@ int vm_ipi_handler(struct vm *vm)
     return ret;
 }
 
-/**
- * @brief Init vm memory manager, this stage just allocate one type of memory.
- */
 int vm_mem_init(struct vm *vm)
 {
     int ret = 0;
     struct vm_mem_domain *vmem_dm = vm->vmem_domain;
-    struct _dnode *d_node,*ds_node;
-    struct vm_mem_partition *vpart;
-    uint64_t hpa_base;
-    ARG_UNUSED(hpa_base);
-    ARG_UNUSED(vpart);
-    ARG_UNUSED(ds_node);
-    ARG_UNUSED(d_node);
 
     if (vmem_dm->is_init) {
-        ZVM_LOG_WARN("Vm mem has been init before! \n");
+        ZVM_LOG_WARN("VM's mem has been init before! \n");
         return -EMMAO;
     }
 
-    ret = vm_mem_apart_add(vmem_dm);
+    ret = vm_mem_domain_partitions_add(vmem_dm);
     if (ret) {
         ZVM_LOG_WARN("Add partition to domain failed!, Code: %d \n", ret);
         return ret;
     }
 
-    return 0;
-}
-
-int vm_irq_block_create(struct vm *vm)
-{
-    int ret = 0;
-
-    ret = vm_irq_ctlblock_init(vm);
-    if (ret) {
-        ret =  -ENODEV;
-    }
-
-    return ret;
-}
-
-int remove_vm_virq_chip(struct vm *vm)
-{
-    k_free(vm->vm_irq_block_data);
     return 0;
 }
 
@@ -186,13 +150,12 @@ int vm_create(struct z_vm_info *vm_info, struct vm *new_vm)
         return -EOVERFLOW;
     }
 
-    /* allocate vm's os struct */
     vm->os = (struct os *)k_malloc(sizeof(struct os));
 	if (!vm->os) {
 		ZVM_LOG_WARN("Allocate memory for os error! \n");
 		return -ENOMEM;
 	}
-    /* init os here */
+
 	ret = vm_os_create(vm, vm_info);
     if (ret) {
         ZVM_LOG_WARN("Unknow os type! \n");
@@ -211,25 +174,20 @@ int vm_create(struct z_vm_info *vm_info, struct vm *new_vm)
         return ret;
     }
 
-    /* create zvm_arch struct here */
 	vm->arch = (struct vm_arch *)k_malloc(sizeof(struct vm_arch));
 	if (!vm->arch) {
 		ZVM_LOG_WARN("Allocate mm memory for vm arch struct failed!");
 		return -EMMAO;
 	}
 
-    /* create vm_ops struct here */
     vm->ops = (struct zvm_ops *)k_malloc(sizeof(struct zvm_ops));
     if (!vm->ops) {
         ZVM_LOG_WARN("Allocate mm memory for vm ops struct failed!");
         return -EMMAO;
     }
 
-    /* The struct init totle vcpuid */
     vm->vm_vcpu_id.totle_vcpu_id = 0;
     ZVM_SPINLOCK_INIT(&vm->vm_vcpu_id.vcpu_id_lock);
-
-    /* vm init spinlock */
     ZVM_SPINLOCK_INIT(&vm->spinlock);
 
     char vmid_str[4];
@@ -447,7 +405,8 @@ int vm_delete(struct vm *vm)
     SYS_DLIST_FOR_EACH_NODE_SAFE(dev_list, d_node, ds_node){
         vdev = CONTAINER_OF(d_node, struct virt_dev, vdev_node);
         if (vdev->dev_pt_flag) {
-            ret = delete_vm_monopoly_vdev(vm, vdev);
+            /* remove vdev from vm. */
+            /////ret = delete_vm_monopoly_vdev(vm, vdev);
             /* @TODO: May need to record the pass through's count*/
             vdev->dev_pt_flag = false;
         }
@@ -466,16 +425,10 @@ int vm_delete(struct vm *vm)
         }
 
         k_free(vcpu->arch);
-        k_free(vcpu->virq_struct);
         k_free(vcpu->work);
         k_free(vcpu);
     }
 
-
-    /* remov vm's desc struct */
-    struct virt_irq_desc *desc = VGIC_DATA_VID(vm->vm_irq_block_data);
-    k_free(desc);
-    k_free(vm->vm_irq_block_data);
     k_free(vm->ops);
     k_free(vm->arch);
     k_free(vm->vcpus);
