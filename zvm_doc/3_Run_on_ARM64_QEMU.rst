@@ -30,8 +30,9 @@
 
     build/zephyr/zvm_host.elf
 
-2. QEMU 平台运行ZVM
----------------------
+
+2. QEMU 平台运行ZVM(非定制镜像)
+-------------------------------
 
 如果不想自己去定制Linux和Zephyr的镜像文件，本项目提供了直接可以在平台上执行的镜像文件，
 可以在使用如下方法拉取已经定制好的镜像：
@@ -50,14 +51,14 @@
 
 此时，在zvm_config/qemu_platform/hub目录下有Linux和zephyr虚拟机的镜像，直接执行如下命令即可运行：
 （注：上述仓库中镜像可以选择下单个或者多个）
-+++++++++++++++++++++++++++++++++++++++++++++
+
 .. code:: shell
 
    ./auto_zvm.sh debug qemu
 
 
 3. QEMU 平台自定义构建镜像方法
----------------------
+-------------------------------
 
 构建 Zephyr VM 镜像
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -85,13 +86,14 @@ Supported board: qemu_cortex_a53
 
 （1） 生成dtb文件.
 +++++++++++++++++++++++++++++
+
 .. code:: shell
 
    # build dtb file for linux os, the dts file is locate at ../zvm_config/qemu_platform/linux-qemu-virt.dts 
    dtc linux-qemu-virt.dts -I dts -O dtb > linux-qemu-virt.dtb
 
 （2） 生成文件系统.
-++++++++++++++++++++++++++++++++++++++++++++++++++
++++++++++++++++++++++++++++++
 
 构建initramfs根文件系统，这此处借助了BusyBox构建极简initramfs，提供基本的用户态可执行程序编译
 BusyBox，配置CONFIG_STATIC参数，编译静态版BusyBox，编译好的可执行文件busybox不依赖动态链接库
@@ -174,29 +176,25 @@ BusyBox，配置CONFIG_STATIC参数，编译静态版BusyBox，编译好的可�
       # build kernel
       make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image
 
-最终生成文件
-~~~~~~~~~~~~~~~~~~~~~~~~~~~
+最终在qemu平台，生成如下文件：
 
-在qemu平台，成功生成如下文件：
-++++++++++++++++++++++++++++++++++++++++++++
 .. code:: shell
 
    zephyr.bin, linux-qemu-virt.dtb, Image, initramfs.cpio.gz
 
 再将其复制到zvm_config/qemu_platform/hub文件夹中，并运行：
 
-+++++++++++++++++++++++++++++++++++++++++++++
 .. code:: shell
 
    ./auto_zvm.sh debug qemu
 
-`Prev>> 核心模块介绍： <https://gitee.com/openeuler/zvm/blob/master/zvm_doc/2_Environment_Configuration.rst>`__
+`Prev>> 主机开发环境搭建 <https://gitee.com/openeuler/zvm/blob/master/zvm_doc/2_Environment_Configuration.rst>`__
 
-`Next>> ZVM运行与调试： <https://gitee.com/openeuler/zvm/blob/master/zvm_doc/4_Run_on_ROC_RK3568_PC.rst>`__
+`Next>> 在RK3568上运行ZVM <https://gitee.com/openeuler/zvm/blob/master/zvm_doc/4_Run_on_ROC_RK3568_PC.rst>`__
 
 
 参考资料：
----------------------------
+-----------
 [1] https://docs.zephyrproject.org/latest/index.html
 
 [2] https://gitee.com/cocoeoli/arm-trusted-firmware-a
