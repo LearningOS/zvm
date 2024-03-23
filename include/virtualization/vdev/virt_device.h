@@ -46,8 +46,8 @@ struct virt_device_data {
 */
 struct virt_device_config {
     /* Regisiter base and size from dts*/
-    uint32_t reg_base;
-    uint32_t reg_size;
+    uint64_t reg_base;
+    uint64_t reg_size;
     uint32_t hirq_num;
     char device_type[VIRT_DEV_TYPE_LENGTH];
     /* Address of device instance config information */

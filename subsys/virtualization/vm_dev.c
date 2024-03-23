@@ -20,6 +20,7 @@
 #include <virtualization/vdev/virtio/virtio.h>
 #include <virtualization/vdev/virtio/virtio_blk.h>
 #include <virtualization/vdev/virtio/virtio_mmio.h>
+#include <virtualization/vdev/virt_pci.h>
 
 LOG_MODULE_DECLARE(ZVM_MODULE_NAME);
 
@@ -44,8 +45,44 @@ static int vm_vdev_mem_add(struct vm *vm, struct virt_dev *vdev)
 
 }
 
+struct virt_dev *vm_virt_dev_add_no_memmap(struct vm *vm, const char *dev_name, bool pt_flag,
+                bool shareable, uint64_t dev_pbase, uint64_t dev_hva,
+                    uint32_t dev_size, uint32_t dev_hirq, uint32_t dev_virq)
+{
+    uint16_t name_len;
+    int ret;
+    struct virt_dev *vm_dev;
+
+    vm_dev = (struct virt_dev *)k_malloc(sizeof(struct virt_dev));
+	if (!vm_dev) {
+        return NULL;
+    }
+
+    name_len = strlen(dev_name);
+    name_len = name_len > VIRT_DEV_NAME_LENGTH ? VIRT_DEV_NAME_LENGTH : name_len;
+    strncpy(vm_dev->name, dev_name, name_len);
+    vm_dev->name[name_len] = '\0';
+
+    vm_dev->dev_pt_flag = pt_flag;
+    vm_dev->shareable = shareable;
+    vm_dev->vm_vdev_paddr = dev_pbase;
+    vm_dev->vm_vdev_vaddr = dev_hva;
+    vm_dev->vm_vdev_size = dev_size;
+    vm_dev->virq = dev_virq;
+    vm_dev->hirq = dev_hirq;
+    vm_dev->vm = vm;
+
+    /*Init private data and vdev*/
+    vm_dev->priv_data = NULL;
+    vm_dev->priv_vdev = NULL;
+
+    sys_dlist_append(&vm->vdev_list, &vm_dev->vdev_node);
+
+    return vm_dev;
+}
+
 struct virt_dev *vm_virt_dev_add(struct vm *vm, const char *dev_name, bool pt_flag,
-                bool shareable, uint32_t dev_pbase, uint32_t dev_vbase,
+                bool shareable, uint64_t dev_pbase, uint64_t dev_vbase,
                     uint32_t dev_size, uint32_t dev_hirq, uint32_t dev_virq)
 {
     uint16_t name_len;
@@ -162,7 +199,7 @@ int vm_vdev_pause(struct vcpu *vcpu)
     return 0;
 }
 
-int handle_vm_device_emulate(struct vm *vm, uint64_t pa_addr)
+int handle_vm_device_emulate(struct vm *vm, uint64_t pa_addr, int write, uint64_t *value)
 {
     bool chosen_flag = false;
     int ret;
@@ -170,6 +207,11 @@ int handle_vm_device_emulate(struct vm *vm, uint64_t pa_addr)
     struct zvm_dev_lists *vdev_list;
     struct  _dnode *d_node, *ds_node;
     const struct device *dev;
+
+    /* Check whether it is a pci bus device or pci device */
+    if(!virt_pci_emulation(vm, pa_addr, write, value)){
+        return PCI_TRANSUCESS;
+    }
 
     vdev_list = get_zvm_dev_lists();
     SYS_DLIST_FOR_EACH_NODE_SAFE(&vdev_list->dev_idle_list, d_node, ds_node){
@@ -203,7 +245,6 @@ int handle_vm_device_emulate(struct vm *vm, uint64_t pa_addr)
             ZVM_LOG_WARN(" Init device error! \n");
             return -EFAULT;
         }
-
         return 0;
     }
 
