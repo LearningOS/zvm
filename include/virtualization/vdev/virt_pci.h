@@ -25,8 +25,12 @@
 #define VM_PCI_SHMEM_PROTO_VIRTIO_FRONT	(0x8000)	/* 0x8000..0xbfff */
 #define VM_PCI_SHMEM_PROTO_VIRTIO_BACK	(0xc000)	/* 0xc000..0xffff */
 
+/* Default is 4MB. */
+#define VM_DEFAULT_PCIDEVICE_SIZE       (0x400000)
+
 #define VM_PCI_RANGES_NUM   (5)
 
+#define PCI_DEVICE_INIT     (1)
 #define PCI_TRANSUCESS      (6)
 
 /*Description of virtual pci bus device. */

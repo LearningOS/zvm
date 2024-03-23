@@ -209,8 +209,12 @@ int handle_vm_device_emulate(struct vm *vm, uint64_t pa_addr, int write, uint64_
     const struct device *dev;
 
     /* Check whether it is a pci bus device or pci device */
-    if(!virt_pci_emulation(vm, pa_addr, write, value)){
+    ret = virt_pci_emulation(vm, pa_addr, write, value);
+    if(!ret){
         return PCI_TRANSUCESS;
+    } else if(ret > 0){
+        /*Add pci device, but no passthrough interrupt.*/
+        return 0;
     }
 
     vdev_list = get_zvm_dev_lists();
