@@ -51,6 +51,16 @@ static const struct arm_mmu_region mmu_regions[] = {
 			      DT_REG_ADDR(DT_NODELABEL(cru)),
 			      DT_REG_SIZE(DT_NODELABEL(cru)),
 			      MT_DEVICE_nGnRnE | MT_P_RW_U_NA | MT_DEFAULT_SECURE_STATE),
+
+	MMU_REGION_FLAT_ENTRY("PMGRF",
+			      DT_REG_ADDR(DT_NODELABEL(pmugrf)),
+			      DT_REG_SIZE(DT_NODELABEL(pmugrf)),
+			      MT_DEVICE_nGnRnE | MT_P_RW_U_NA | MT_DEFAULT_SECURE_STATE),
+
+	MMU_REGION_FLAT_ENTRY("GRF",
+			      DT_REG_ADDR(DT_NODELABEL(grf)),
+			      DT_REG_SIZE(DT_NODELABEL(grf)),
+			      MT_DEVICE_nGnRnE | MT_P_RW_U_NA | MT_DEFAULT_SECURE_STATE),
 #endif
 };
 

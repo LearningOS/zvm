@@ -130,3 +130,20 @@ config VM_CLOCK_SYSTEM_CONTROLLER_INIT_PRIORITY
 		When virt system clock is init, it judge the initialization priority in POST_KERNLE.
 
 endif
+
+config VM_SYSCON_CONTROLLER
+	bool "VM syscon controller."
+	help
+		For hardware board, the system register may be configuration to multiple modes.
+		VM which needs these system configurations may access syscon, ZVM must manager
+		these configuration and determining which io function can be edit.
+
+if VM_SYSCON_CONTROLLER
+
+config VM_SYSCON_CONTROLLER_INIT_PRIORITY
+	int "VM syscon controller init priority."
+	default 60
+	help
+		When virt syscon is init, it judge the initialization priority in POST_KERNLE.
+
+endif

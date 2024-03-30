@@ -31,6 +31,11 @@ zephyr_sources_ifdef(
 )
 
 zephyr_sources_ifdef(
+    CONFIG_VM_SYSCON_CONTROLLER
+    virt_syscon.c
+)
+
+zephyr_sources_ifdef(
     CONFIG_VM_GPIO
     vgpio.c
 )
