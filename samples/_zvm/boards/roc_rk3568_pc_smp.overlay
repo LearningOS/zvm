@@ -9,6 +9,7 @@
         vmvgic = "/soc/vgic@fd400000";
 		vmserial1 = "/soc/serial@fe660000";
 		vmserial2 = "/soc/serial@fe6d0000";
+        vmgpio3 = "/soc/gpio@fe760000";
         linuxdebugger = "/soc/fiq-debugger";
 	};
 
@@ -50,6 +51,17 @@
             current-speed = <1500000>;
             label = "UART9";
         };
+
+        gpio3: gpio@fe760000 {
+		    compatible = "rockchip,rk3568-gpio";
+		    gpio-controller;
+		    #gpio-cells = < 0x2 >;
+		    reg = <0x0 0xfe760000 0x0 0x1000 >;
+		    interrupts = < GIC_SPI 36 IRQ_TYPE_LEVEL IRQ_DEFAULT_PRIORITY >;
+            lable = "GPIO_3";
+		    status = "okay";
+	    };
+
 
         debug_uart: fiq-debugger {
             compatible = "rockchip,fiq-debugger";

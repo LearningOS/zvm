@@ -25,6 +25,11 @@ static const struct arm_mmu_region mmu_regions[] = {
 			      DT_REG_ADDR(DT_NODELABEL(uart2)),
 			      DT_REG_SIZE(DT_NODELABEL(uart2)),
 			      MT_DEVICE_nGnRnE | MT_P_RW_U_RW | MT_NS),
+		
+	MMU_REGION_FLAT_ENTRY("GPIO3",
+			      DT_REG_ADDR(DT_ALIAS(vmgpio3)),
+			      DT_REG_SIZE(DT_ALIAS(vmgpio3)),
+				  MT_DEVICE_nGnRnE | MT_P_RW_U_RW | MT_NS),
 
 #if defined(CONFIG_ZVM)
 	MMU_REGION_FLAT_ENTRY("UART3",

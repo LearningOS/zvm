@@ -33,6 +33,33 @@ config VM_VGICV3_INIT_PRIORITY
 
 endif
 
+config VM_GPIO
+	bool "support for virt gpio."
+	help
+		This option is used for building virt network interface card.
+
+if VM_GPIO
+
+config VM_GPIO3
+	bool "VM gpio3 that get from vm."
+	help
+	  	This option is used for building gpio3 that get from overlay.
+
+config GPIO_INIT_PRIORITY
+	int "VM gpio init priority."
+	default 63
+	help
+		When virtio is init, it judge the initialization priority in POST_KERNLE.
+
+config GPIO_INTERRUPT_DRIVEN
+	bool "VM gpio interrupt driver."
+	default y
+	help
+		Enable it if system need virtual gpio interrupt.
+
+endif
+
+
 config VM_SERIAL1
 	bool "VM serial1 that get from vm."
 	help
