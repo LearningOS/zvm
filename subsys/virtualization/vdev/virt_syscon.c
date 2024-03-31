@@ -23,7 +23,11 @@ LOG_MODULE_DECLARE(ZVM_MODULE_NAME);
 
 struct virt_syscon_list overall_syscons;
 
+static bool first_entry_flag = false;
 static const struct virtual_device_instance *syscon_virtual_device_instance;
+
+#define DEV_DATA(dev) \
+	((struct virt_device_data *)(dev)->data)
 
 int z_info_syscon(const char *name, uint32_t addr_base,
                               uint32_t addr_size, void *priv)
@@ -65,7 +69,7 @@ static int virt_syscon_init(const struct device *dev)
 
 	for (i = 0; i < zvm_virtual_devices_count_get(); i++) {
 		const struct virtual_device_instance *virtual_device = zvm_virtual_device_get(i);
-		if(strcmp(virtual_device->name, TOSTRING(VM_CLKCON_NAME))){
+		if(strcmp(virtual_device->name, TOSTRING(VIRT_SYSCON_NAME))){
 			continue;
 		}
 		DEV_DATA(virtual_device)->vdevice_type |= VM_DEVICE_PRE_KERNEL_1;

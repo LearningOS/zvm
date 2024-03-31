@@ -47,13 +47,13 @@ config VM_GPIO3
 
 config GPIO_INIT_PRIORITY
 	int "VM gpio init priority."
-	default 63
+	default 62
 	help
 		When virtio is init, it judge the initialization priority in POST_KERNLE.
 
 config GPIO_INTERRUPT_DRIVEN
 	bool "VM gpio interrupt driver."
-	default y
+	default n
 	help
 		Enable it if system need virtual gpio interrupt.
 
@@ -145,5 +145,35 @@ config VM_SYSCON_CONTROLLER_INIT_PRIORITY
 	default 60
 	help
 		When virt syscon is init, it judge the initialization priority in POST_KERNLE.
+
+endif
+
+config VM_I2CBUS_CONTROLLER
+	bool "VM i2c controller."
+	help
+		Passthrough i2c devices.
+
+if VM_I2CBUS_CONTROLLER
+
+config VM_I2CBUS_CONTROLLER_INIT_PRIORITY
+	int "VM i2c controller init priority."
+	default 62
+	help
+		I2C devices priority.
+
+endif
+
+config VM_PWM_CONTROLLER
+	bool "VM pwm controller."
+	help
+		Passthrough pwm devices.
+
+if VM_PWM_CONTROLLER
+
+config VM_PWM_CONTROLLER_INIT_PRIORITY
+	int "VM pwm controller init priority."
+	default 62
+	help
+		PWM devices priority.
 
 endif

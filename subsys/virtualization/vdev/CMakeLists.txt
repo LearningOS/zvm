@@ -37,5 +37,15 @@ zephyr_sources_ifdef(
 
 zephyr_sources_ifdef(
     CONFIG_VM_GPIO
-    vgpio.c
+    gpio.c
+)
+
+zephyr_sources_ifdef(
+    CONFIG_VM_I2CBUS_CONTROLLER
+    i2c.c
+)
+
+zephyr_sources_ifdef(
+    CONFIG_VM_PWM_CONTROLLER
+    pwm.c
 )

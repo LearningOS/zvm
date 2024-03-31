@@ -91,3 +91,8 @@ void vm_device_callback_func(const struct device *dev, void *cb,
     }
 
 }
+
+int vm_init_car_control_device(struct vm *vm)
+{
+    return 0;
+}

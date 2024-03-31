@@ -214,7 +214,7 @@ int zvm_init_idle_device(const struct device *dev, struct virt_dev *vdev,
 
     vm_dev->priv_data = (void *)dev;
 
-    printk("Init device %s successful! \n", vm_dev->name);
+    printk("Init idle device %s successful! \n", vm_dev->name);
 
     sys_dnode_init(&vm_dev->vdev_node);
     sys_dlist_append(&dev_list->dev_idle_list, &vm_dev->vdev_node);

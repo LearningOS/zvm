@@ -34,21 +34,13 @@ struct vgpio_device_config {
 };
 
 /**
- * @brief init network interface card for the vm. Including:
- * 1. Allocating virt device to vm, and build map.
- * 2. Setting the device's irq for binding virt interrupt with hardware interrupt.
+ * @brief passthrough do nothing.
 */
 static int vm_gpio_init(const struct device *dev, struct vm *vm, struct virt_dev *vdev_desc)
 {
-	struct virt_dev *vdev;
-
-    vdev = allocate_device_to_vm(dev, vm, vdev_desc, true, false);
-	if(!vdev){
-		ZVM_LOG_WARN("Init virt gpio device error\n");
-        return -ENODEV;
-	}
-
-	vdev_irq_callback_user_data_set(dev, vm_device_callback_func, vdev);
+	ARG_UNUSED(dev);
+	ARG_UNUSED(vm);
+	ARG_UNUSED(vdev_desc);
 	return 0;
 }
 
@@ -111,7 +103,7 @@ static const struct virt_device_api virt_gpio_api = {
 static int gpio_init(const struct device *dev)
 {
 	dev->state->init_res = VM_DEVICE_INIT_RES;
-	ZVM_LOG_INFO("** Ready to init vm gpio, dev name is: %s. \n", dev->name);
+	printk("** Ready to init vm gpio, dev name is: %s. \n", dev->name);
 #ifdef CONFIG_GPIO_INTERRUPT_DRIVEN
 	((const struct vgpio_device_config * const)(DEV_CFG(dev)->device_config))->irq_config_func(dev);
 #endif
@@ -129,8 +121,6 @@ void virt_gpio_isr(const struct device *dev)
 	}
 }
 #endif
-
-#ifdef CONFIG_VM_GPIO3
 
 #ifdef CONFIG_GPIO_INTERRUPT_DRIVEN
 static void vmgpio3_irq_config_func(const struct device *dev)
@@ -171,4 +161,3 @@ DEVICE_DT_DEFINE(DT_ALIAS(vmgpio3),
             CONFIG_GPIO_INIT_PRIORITY,
             &virt_gpio_api);
 
-#endif /* CONFIG_VM_GPIO3 */

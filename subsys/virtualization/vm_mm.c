@@ -410,7 +410,7 @@ static bool check_vm_add_partition(struct k_mem_domain *domain,
 		dend = dstart + dpart->size;
 
 		if (pend > dstart && dend > pstart) {
-			ZVM_LOG_WARN("partition %p base %lx (size %zu) overlaps existing base %lx (size %zu) \n",
+			ZVM_LOG_WARN("zvm partition %p base %lx (size %zu) overlaps existing base %lx (size %zu) \n",
 				part, part->start, part->size,
 				dpart->start, dpart->size);
 			return false;

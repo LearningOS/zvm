@@ -9,6 +9,7 @@
 #include <kernel.h>
 #include <device.h>
 #include <sys/dlist.h>
+#include <spinlock.h>
 #include <drivers/uart.h>
 #include <virtualization/zvm.h>
 #include <virtualization/vm_dev.h>
@@ -162,31 +163,41 @@ int vm_vdev_pause(struct vcpu *vcpu)
     return 0;
 }
 
+struct device_chosen {
+    bool chosen_flag;
+    struct k_spinlock lock;
+};
+
+static struct device_chosen vm_device_chosen;
+
 int handle_vm_device_emulate(struct vm *vm, uint64_t pa_addr)
 {
-    bool chosen_flag = false;
     int ret;
     struct virt_dev *vm_dev, *chosen_dev = NULL;
     struct zvm_dev_lists *vdev_list;
     struct  _dnode *d_node, *ds_node;
     const struct device *dev;
+    k_spinlock_key_t key;
+    key = k_spin_lock(&vm_device_chosen.lock);
 
     vdev_list = get_zvm_dev_lists();
     SYS_DLIST_FOR_EACH_NODE_SAFE(&vdev_list->dev_idle_list, d_node, ds_node){
         vm_dev = CONTAINER_OF(d_node, struct virt_dev, vdev_node);
         /* Match the memory address ? */
         if(pa_addr >= vm_dev->vm_vdev_paddr && pa_addr < (vm_dev->vm_vdev_paddr+vm_dev->vm_vdev_size)){
-            chosen_flag = true;
+            vm_device_chosen.chosen_flag = true;
             break;
         }
     }
 
-    if(chosen_flag){
+    if(vm_device_chosen.chosen_flag){
         chosen_dev = vm_virt_dev_add(vm, vm_dev->name, vm_dev->dev_pt_flag, vm_dev->shareable,
                             vm_dev->vm_vdev_paddr, vm_dev->vm_vdev_paddr,
                             vm_dev->vm_vdev_size, vm_dev->hirq, vm_dev->hirq);
         if(!chosen_dev){
             ZVM_LOG_WARN("there are no idle device %s for vm!", vm_dev->name);
+            vm_device_chosen.chosen_flag = false;
+            k_spin_unlock(&vm_device_chosen.lock, key);
             return -ENODEV;
         }
         /* move device to used node! */
@@ -200,13 +211,18 @@ int handle_vm_device_emulate(struct vm *vm, uint64_t pa_addr)
 
         ret = ((struct virt_device_api *)dev->api)->init_fn(dev, vm, chosen_dev);
         if (ret) {
+            vm_device_chosen.chosen_flag = false;
+            k_spin_unlock(&vm_device_chosen.lock, key);
             ZVM_LOG_WARN(" Init device error! \n");
             return -EFAULT;
         }
 
+        ZVM_LOG_WARN("Add passthrough device %s for vm!", dev->name);
+        vm_device_chosen.chosen_flag = false;
+        k_spin_unlock(&vm_device_chosen.lock, key);
         return 0;
     }
-
+    k_spin_unlock(&vm_device_chosen.lock, key);
     return -ENODEV;
 }
 

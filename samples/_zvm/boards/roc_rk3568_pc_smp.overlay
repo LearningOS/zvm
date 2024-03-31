@@ -10,6 +10,8 @@
 		vmserial1 = "/soc/serial@fe660000";
 		vmserial2 = "/soc/serial@fe6d0000";
         vmgpio3 = "/soc/gpio@fe760000";
+        vmi2c2 = "/soc/i2c@fe5b0000";
+        vmpwm8 = "/soc/pwm@fe6f0000";
         linuxdebugger = "/soc/fiq-debugger";
 	};
 
@@ -62,6 +64,27 @@
 		    status = "okay";
 	    };
 
+        i2c2: i2c@fe5b0000 {
+            compatible = "rockchip,rk3399-i2c";
+            reg = <0x0 0xfe5b0000 0x0 0x1000>;
+            clock-frequency = <24000000>;
+            interrupts = <GIC_SPI 48 IRQ_TYPE_LEVEL IRQ_DEFAULT_PRIORITY>;
+            status = "okay";
+        };
+
+        pwm8: pwm@fe6f0000 {
+            compatible = "rockchip,rk3568-pwm";
+            reg = <0x0 0xfe6f0000 0x0 0x1000>;
+            #pwm-cells = <3>;
+            status = "okay";
+        };
+
+        pwm9: pwm@fe6f0010 {
+            compatible = "rockchip,rk3568-pwm";
+            reg = <0x0 0xfe6f0010 0x0 0x10>;
+            #pwm-cells = <3>;
+            status = "okay";
+        };
 
         debug_uart: fiq-debugger {
             compatible = "rockchip,fiq-debugger";
