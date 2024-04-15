@@ -63,12 +63,12 @@ static struct virt_pci_device pci_devices[] = {
 int virt_pci_emulation(struct vm *vm, uint64_t pdev_addr, int write, uint64_t *value)
 {
 	int i;
-	uint32_t wvalue, rvalue;
+	uint64_t wvalue, rvalue;
 	uint64_t cfg_base, cfg_size, hdev_base;
 	uint64_t range_base, range_size;
 	struct virt_dev *vdev;
 
-	wvalue = *(uint32_t *)value;
+	wvalue = *(uint64_t *)value;
 	cfg_base = DEV_CFG(pci_virtual_device_instance)->reg_base;
 	cfg_size = DEV_CFG(pci_virtual_device_instance)->reg_size;
 	hdev_base = PCI_DATA(pci_virtual_device_instance)->pci_hva_base;
@@ -76,10 +76,10 @@ int virt_pci_emulation(struct vm *vm, uint64_t pdev_addr, int write, uint64_t *v
 	/*pci bus configuration space?*/
 	if(pdev_addr >= cfg_base  && pdev_addr < cfg_base+cfg_size){
 		if(write) {
-			sys_write32(wvalue, pdev_addr-cfg_base + hdev_base);
+			sys_write64(wvalue, pdev_addr-cfg_base + hdev_base);
 		}else {
-			rvalue = sys_read32(pdev_addr-cfg_base + hdev_base);
-			*(uint32_t *)value = rvalue;
+			rvalue = sys_read64(pdev_addr-cfg_base + hdev_base);
+			*(uint64_t *)value = rvalue;
 		}
 		return 0;
 	}
@@ -89,15 +89,14 @@ int virt_pci_emulation(struct vm *vm, uint64_t pdev_addr, int write, uint64_t *v
 		range_base = PCIE_ECAM_DATA(PCIE_BUS_DEVICE)->regions[i].phys_start;
 		range_size = PCIE_ECAM_DATA(PCIE_BUS_DEVICE)->regions[i].size;
 		if(pdev_addr >= range_base && pdev_addr < range_base+range_size){
-			vdev = vm_virt_dev_add(vm, "vm_pci", true, false, pdev_addr,
-								pdev_addr, VM_DEFAULT_PCIDEVICE_SIZE,
-							VM_DEVICE_INVALID_VIRQ, VM_DEVICE_INVALID_VIRQ);
-			if(!vdev){
-				ZVM_LOG_WARN("VM pci device init error!");
-				return -ENODEV;
+			if(write) {
+				sys_write64(wvalue, pdev_addr);
+			}else {
+				rvalue = sys_read64(pdev_addr);
+				*(uint64_t *)value = rvalue;
 			}
-			ZVM_LOG_INFO("Mapping pci device, address: %llx \n", pdev_addr);
-			return PCI_DEVICE_INIT;
+			
+			return 0;
 			/*@TODO:pci passthrough interrupt is not consider now.*/
 		}
 	}
@@ -194,16 +193,6 @@ static int vm_pci_bus_init(const struct device *dev, struct vm *vm, struct virt_
 	}
 
 	vm_dev->priv_data = pci_virtual_device_instance;
-
-	/* scan the pci devices for getting device info */
-	// for(i=0; i<sizeof(pci_devices)/sizeof(pci_devices[0]); i++){
-	// 	pci_device = &pci_devices[i];
-	// 	if(pci_device->type == VM_PCI_IVSHMEM){
-	// 		ivshmem_init();
-	// 	} else{
-	// 		printk("Not a ivshmem pci device, not support!");
-	// 	}
-	// }
 
 	return 0;
 }

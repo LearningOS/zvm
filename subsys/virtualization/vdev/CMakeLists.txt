@@ -34,3 +34,8 @@ zephyr_sources_ifdef(
     CONFIG_VM_PCI_BUS_CONTROLLER
     virt_pci.c
 )
+
+zephyr_sources_ifdef(
+    CONFIG_VM_MEM
+    shmem.c
+)

@@ -15,8 +15,8 @@
 		compatible = "arm,psci-0.2", "arm,psci";
 	};
 
-	memory@40000000 {
-		reg = <0x0 0x40000000 0x0 0x40000000>;
+	memory@50000000 {
+		reg = <0x0 0x50000000 0x0 0x40000000>;
 		device_type = "memory";
 	};
 

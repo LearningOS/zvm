@@ -118,7 +118,7 @@ static int handle_faccess_desc(int iss_dfsc, uint64_t pa_addr,
         ZVM_LOG_WARN("Handle mmio read/write failed! The addr: %llx \n", addr);
         return -ENODEV;
     }
-    return 0;
+    return ret;
 }
 
 static int cpu_unknwn_sync(arch_commom_regs_t *arch_ctxt, uint64_t esr_elx)

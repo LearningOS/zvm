@@ -26,6 +26,7 @@
         vmpmu = "/soc/pmu";
         vmflash = "/soc/flash@0";
         vmivshmem0 = "/vm_linux_space/linux_ivshmem";
+        vmvirtmem = "/soc/virtmem@10000000";
 	};
 
     chosen {
@@ -205,6 +206,13 @@
             compatible = "arm,armv8-pmuv3";
         };
 
+        virtmem@10000000 {
+            compatible = "arm,mem";
+            device_type = "memory";
+            reg = <0x00 0x10000000 0x00 0x1000>;
+            label = "VM_MEM";
+        };
+
     };
 
     vm_zephyr_space {
@@ -236,7 +244,7 @@
             compatible = "vm-dram";
             memmap_type = "direct";
             address_type = "normal_memory";
-            vm_reg_base = <0x40000000>;
+            vm_reg_base = <0x50000000>;
             vm_reg_size = <DT_SIZE_M(1024)>;
             reg = <0x0 0xf3000000 0x0 DT_SIZE_M(240)>;
             label = "VM1_MEM";

@@ -118,3 +118,17 @@ config VM_PCI_BUS_INIT_PRIORITY
 		PCI bus can be initialized in lowest priority of POST_KERNLE.
 
 endif
+
+config VM_MEM
+	bool "VM MEM that get from vm."
+	help
+	  	This option is used for building memory that get from overlay.
+
+if VM_MEM
+config MEM_INIT_PRIORITY
+	int "VM virt mem init priority."
+	default 59
+	help
+		When virtmem is init, it judge the initialization priority in POST_KERNLE.
+
+endif

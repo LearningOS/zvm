@@ -680,7 +680,7 @@ void vm_host_memory_read(uint64_t hpa, void *dst, size_t len)
 }
 
 void vm_host_memory_write(uint64_t hpa, void *src, size_t len)
-{   
+{
     size_t len_actual = len;
     uint64_t *hva;
     if (len == 1) {
