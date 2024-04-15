@@ -8,7 +8,6 @@
 #include <string.h>
 #include <ksched.h>
 #include <sys/arch_interface.h>
-
 #include <virtualization/os/os.h>
 #include <virtualization/os/os_zephyr.h>
 #include <virtualization/os/os_linux.h>
