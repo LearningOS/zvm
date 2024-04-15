@@ -14,6 +14,12 @@
 #include <kernel/thread.h>
 #include <timing/timing.h>
 #include <sys/time_units.h>
+#include <virtualization/vdev/shmem.h>
+#include <device.h>
+#include <virtualization/vdev/virt_device.h>
+
+#define DEV_CFG(dev) ((const struct virt_device_config *const)(dev)->config)
+#define DEV_DATA(dev) ((struct virt_device_data *)(dev)->data)
 
 /* For test time slice vm change */
 int main(int argc, char **argv)

@@ -36,8 +36,8 @@ struct virt_dev {
     uint32_t hirq;
     uint32_t virq;
 
-    uint32_t vm_vdev_paddr;
-    uint32_t vm_vdev_vaddr;
+    uint64_t vm_vdev_paddr;
+    uint64_t vm_vdev_vaddr;
 	uint32_t vm_vdev_size;
 
 	struct _dnode vdev_node;
@@ -70,10 +70,19 @@ struct zvm_dev_lists {
 };
 
 /**
+ * @brief Creating a vm device for the @vm, and there is no memory map build.
+ * 
+ * @param 
+*/
+struct virt_dev *vm_virt_dev_add_no_memmap(struct vm *vm, const char *dev_name, bool pt_flag,
+                bool shareable, uint64_t dev_pbase, uint64_t dev_hva,
+                    uint32_t dev_size, uint32_t dev_hirq, uint32_t dev_virq);
+
+/**
  * @brief According to the device info, create a vm device for the para @vm.
 */
 struct virt_dev *vm_virt_dev_add(struct vm *vm, const char *dev_name, bool pt_flag,
-                bool shareable, uint32_t dev_pbase, uint32_t dev_vbase,
+                bool shareable, uint64_t dev_pbase, uint64_t dev_vbase,
                     uint32_t dev_size, uint32_t dev_hirq, uint32_t dev_virq);
 
 /**
@@ -96,7 +105,7 @@ int vm_vdev_pause(struct vcpu *vcpu);
  * can directly access this memory later.
  * 2. Rerun the fault code and access the physical device memory.
 */
-int handle_vm_device_emulate(struct vm *vm, uint64_t pa_addr);
+int handle_vm_device_emulate(struct vm *vm, uint64_t pa_addr, int write, uint64_t *value);
 
 int vm_device_init(struct vm *vm);
 

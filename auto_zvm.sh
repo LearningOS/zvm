@@ -44,8 +44,10 @@ elif [ "$OPS" = "$ops_debug" ]; then
         -net none -pidfile qemu.pid -chardev stdio,id=con,mux=on \
         -serial chardev:con -mon chardev=con,mode=readline -serial pty -serial pty -smp cpus=4 \
         -device loader,file=$(pwd)/zvm_config/qemu_platform/hub/zephyr.bin,addr=0xf2000000,force-raw=on \
-        -device loader,file=$(pwd)/zvm_config/qemu_platform/hub/Image,addr=0xf3000000,force-raw=on \
-        -device loader,file=$(pwd)/zvm_config/qemu_platform/hub/linux-qemu-virtio.dtb,addr=0xf2a00000 \
+        -device loader,file=$(pwd)/zvm_config/qemu_platform/hub/Image_oee,addr=0xf3000000,force-raw=on \
+        -device loader,file=$(pwd)/zvm_config/qemu_platform/hub/linux-qemu-virt.dtb,addr=0xf2a00000 \
+        -object memory-backend-file,id=my_shmem0,size=4M,mem-path=/dev/shm/ivshmem,share=on \
+        -device ivshmem-plain,memdev=my_shmem0,id=my_shmem0,addr=0x03,master=on \
         -kernel $(pwd)/build/zephyr/zvm_host.elf
 
 ### using gdb to connect it:
