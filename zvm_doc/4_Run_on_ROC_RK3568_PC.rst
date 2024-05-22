@@ -44,7 +44,7 @@
 
 .. code:: shell
 
-    zvm_vm_image/roc_rk3568_pc/linux/*  #linux vm相关镜像
+    zvm_vm_image/roc_rk3568_pc/linux_sp/*  #linux vm相关镜像
     zvm_vm_image/roc_rk3568_pc/zephyr/* #zephyr vm相关镜像
 
 如果需要自定义构建相关的zephyr vm或者linux vm的文件，参考qemu章节的`自定义构建镜像方法`，
@@ -56,6 +56,7 @@
    zephyr.bin                       #zephyr vm 镜像
    Image                            #linux vm 内核镜像
    rk3568-firefly-roc-pc-simple.dtb #Linux设备树文件 
+   initramfs.cpio.gz                #Linux rootfs
 
 准备好这些镜像后，需要将其统一烧录到rk3568的板卡上。具体来说，就是需要通过tftp协议将这些镜像
 烧录到开发板上。包括如下步骤：
@@ -129,6 +130,14 @@ rk3568板卡通电，使用串口助手连接板卡后，启动时长按`ctrl + 
    go 0x10000000                                        #将pc指针指0x10000000
 
 此时，打开uart3串口，即可使用zvm的shell来输入命令并启动虚拟机。
+
+examples:
+.. code:: shell
+   mw 0xfdc60000 0xffff0022
+   setenv ipaddr 192.168.1.119
+   setenv serverip 192.168.1.162
+   setenv bootargs ""
+   tftp 0x10000000 zvm_test/zvm_host.bin; tftp 0xe0000000 zvm_test/Image; tftp 0xbe000000 zvm_test/zvm+Image+dtb+rootfs/rk3568-firefly-roc-pc-simple.dtb; tftp 0xbf000000 zvm_test/zvm+Image+dtb+rootfs/debian_rt.cpio.gz; dcache flush; icache flush; dcache off; icache off; go 0x10000000
 
 3.  注意
 -----------------------

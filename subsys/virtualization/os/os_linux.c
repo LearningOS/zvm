@@ -56,6 +56,10 @@ int load_linux_image(struct vm_mem_domain *vmem_domain)
     uint64_t des_hpa = LINUX_VM_IMAGE_BASE;
     uint64_t per_size = 1048576; //1M
 
+    ZVM_LOG_INFO("1 image_num_m = %ld\n", num_m);
+    ZVM_LOG_INFO("1 image_src_hpa = %lx\n", src_hpa);
+    ZVM_LOG_INFO("1 image_des_hpa = %lx\n", des_hpa);
+
     while(num_m){
         z_phys_map((uint8_t **)&src_hva, (uintptr_t)src_hpa, per_size, K_MEM_CACHE_NONE | K_MEM_PERM_RW);
         z_phys_map((uint8_t **)&des_hva, (uintptr_t)des_hpa, per_size, K_MEM_CACHE_NONE | K_MEM_PERM_RW);
@@ -64,6 +68,31 @@ int load_linux_image(struct vm_mem_domain *vmem_domain)
         src_hpa += per_size;
         num_m--;
     }
+
+    ZVM_LOG_INFO("2 image_num_m = %ld\n", num_m);
+    ZVM_LOG_INFO("2 image_src_hpa = %lx\n", src_hpa);
+    ZVM_LOG_INFO("2 image_des_hpa = %lx\n", des_hpa);
+
+    num_m = LINUX_VMRFS_SIZE / (1024 * 1024);
+    src_hpa = LINUX_VMRFS_BASE;
+    des_hpa = LINUX_VMRFS_PHY_BASE;
+
+    ZVM_LOG_INFO("1 rf_num_m = %ld\n", num_m);
+    ZVM_LOG_INFO("1 rf_src_hpa = %lx\n", src_hpa);
+    ZVM_LOG_INFO("1 rf_des_hpa = %lx\n", des_hpa);
+
+    while(num_m){
+        z_phys_map((uint8_t **)&src_hva, (uintptr_t)src_hpa, per_size, K_MEM_CACHE_NONE | K_MEM_PERM_RW);
+        z_phys_map((uint8_t **)&des_hva, (uintptr_t)des_hpa, per_size, K_MEM_CACHE_NONE | K_MEM_PERM_RW);
+        memcpy(des_hva, src_hva, per_size);
+        des_hpa += per_size;
+        src_hpa += per_size;
+        num_m--;
+    }
+
+    ZVM_LOG_INFO("2 rf_num_m = %ld\n", num_m);
+    ZVM_LOG_INFO("2 rf_src_hpa = %lx\n", src_hpa);
+    ZVM_LOG_INFO("2 rf_des_hpa = %lx\n", des_hpa);
 
 #ifndef  CONFIG_VM_DYNAMIC_MEMORY
     ARG_UNUSED(this_vm);

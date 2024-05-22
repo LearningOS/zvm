@@ -10,6 +10,8 @@
 		vmserial1 = "/soc/serial@fe660000";
 		vmserial2 = "/soc/serial@fe6d0000";
         linuxdebugger = "/soc/fiq-debugger";
+        linuxcpy = "/soc/linux_cpy@e0000000";
+        linuxrfs = "/soc/linux_rootfs@bf000000";
 	};
 
 	chosen {
@@ -61,6 +63,13 @@
             status = "okay";
         };
 
+        linux_cpy@e0000000 {
+            reg = <0x0 0xe0000000 0x0 DT_SIZE_M(64)>;
+        };
+
+        linux_rootfs@bf000000 {
+            reg = <0x0 0xbf000000 0x0 DT_SIZE_M(180)>;
+        };
     };
 
     /*TODO: The device that used by vm will be added below. */
@@ -87,8 +96,9 @@
         #address-cells = <2>;
         #size-cells = <2>;
         compatible = "linux-vm";
-        dtb_address = <0x88000000>;
+        dtb_address = <0xbe000000>;
         dtb_size = <DT_SIZE_M(2)>;
+        rootfs_address = <0x89000000>;
 
         linux_ddr: memory@80000000 {
             compatible = "vm-dram";

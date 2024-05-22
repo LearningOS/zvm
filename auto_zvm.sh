@@ -40,13 +40,13 @@ if [ "$OPS" = "$ops_build" ]; then
 elif [ "$OPS" = "$ops_debug" ]; then
     if [ "$PLAT" = "$plat_qemu" ]; then
         $(pwd)/zvm_config/qemu_platform/hub/qemu-system-aarch64 \
-        -cpu max -m 4G -nographic -machine virt,virtualization=on,gic-version=3 \
+        -cpu max -m 8G -nographic -machine virt,virtualization=on,gic-version=3 \
         -net none -pidfile qemu.pid -chardev stdio,id=con,mux=on \
         -serial chardev:con -mon chardev=con,mode=readline -serial pty -serial pty -smp cpus=4 \
         -device loader,file=$(pwd)/zvm_config/qemu_platform/hub/zephyr.bin,addr=0xf2000000,force-raw=on \
-        -device loader,file=$(pwd)/zvm_config/qemu_platform/hub/Image,addr=0xf3000000,force-raw=on \
-        -device loader,file=$(pwd)/zvm_config/qemu_platform/hub/Image,addr=0xe0000000,force-raw=on \
-        -device loader,file=$(pwd)/zvm_config/qemu_platform/hub/linux-qemu-virtio.dtb,addr=0xf2a00000 \
+        -device loader,file=$(pwd)/zvm_config/qemu_platform/hub/Image_rfss,addr=0xe0000000,force-raw=on \
+        -device loader,file=$(pwd)/zvm_config/qemu_platform/hub/linux-qemu-virt.dtb,addr=0xf2a00000 \
+        -device loader,file=$(pwd)/zvm_config/qemu_platform/hub/debian.cpio.gz,addr=0xe4000000 \
         -kernel $(pwd)/build/zephyr/zvm_host.elf
 
 ### using gdb to connect it:
