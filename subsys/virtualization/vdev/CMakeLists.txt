@@ -7,6 +7,7 @@ zephyr_sources_ifdef(
     vgic_v3.c
     serial.c
     virt_device.c
+    vpsci.c
 )
 
 zephyr_sources_ifdef(

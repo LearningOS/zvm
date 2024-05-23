@@ -73,6 +73,9 @@ static void z_list_vm_info(uint16_t vmid)
     case VM_STATE_HALT:
         vm_ss = "stopping";
         break;
+    case VM_STATE_RESET:
+        vm_ss = "reset";
+        break;
     default:
         ZVM_LOG_WARN("This vm status is invalid!\n");
         return;
@@ -384,6 +387,32 @@ int vm_vcpus_halt(struct vm *vm)
     vm->vm_status = VM_STATE_HALT;
     k_spin_unlock(&vm->spinlock, key);
 
+    return 0;
+}
+
+int vm_vcpus_reset(struct vm *vm)
+{
+    uint16_t i=0;
+    struct vcpu *vcpu;
+    struct k_thread *thread, *cur_thread;
+    k_spinlock_key_t key;
+    ARG_UNUSED(thread);
+    ARG_UNUSED(cur_thread);
+
+    key = k_spin_lock(&vm->spinlock);
+    for(i = 0; i < vm->vcpu_num; i++){
+        vcpu = vm->vcpus[i];
+        if (vcpu == NULL) {
+            ZVM_LOG_WARN("Pause vm error here, can't find vcpu: vcpu-%d \n", i);
+            k_spin_unlock(&vm->spinlock, key);
+            return -ENODEV;
+        }
+        vm_vcpu_reset(vcpu);
+    }
+
+    vm->vm_status = VM_STATE_RESET;
+    load_os_image(vm);
+    k_spin_unlock(&vm->spinlock, key);
     return 0;
 }
 
