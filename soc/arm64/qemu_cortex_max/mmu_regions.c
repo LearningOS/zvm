@@ -36,6 +36,11 @@ static const struct arm_mmu_region mmu_regions[] = {
 			      DT_REG_ADDR(DT_INST(2, arm_pl011)),
 			      DT_REG_SIZE(DT_INST(2, arm_pl011)),
 			      MT_DEVICE_nGnRnE | MT_P_RW_U_NA | MT_DEFAULT_SECURE_STATE),
+
+	MMU_REGION_FLAT_ENTRY("DTB",
+			      0xf1000000,
+			      0x200000,
+			      MT_DEVICE_nGnRnE | MT_P_RW_U_NA | MT_DEFAULT_SECURE_STATE),
 #endif
 
 };

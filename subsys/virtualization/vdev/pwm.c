@@ -11,7 +11,7 @@
 #include <device.h>
 #include <devicetree.h>
 #include <virtualization/zvm.h>
-#include <virtualization/vdev/virt_device.h>
+#include <virtualization/vm_device.h>
 
 LOG_MODULE_DECLARE(ZVM_MODULE_NAME);
 

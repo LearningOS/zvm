@@ -130,6 +130,12 @@ function(toolchain_ld_link_elf)
     set(use_linker "-fuse-ld=bfd")
   endif()
 
+  if(NOT CONFIG_ZVM_OVERALL_DTB_FILE_SUPPORT)
+  set(ZVM_FDT_LIBS "")
+  else()
+    set(ZVM_FDT_LIBS "-L/home/wzj/zed/zvm_workspace/zvm/subsys/virtualization/ext_lib/;")
+  endif()
+
   target_link_libraries(
     ${TOOLCHAIN_LD_LINK_ELF_TARGET_ELF}
     ${TOOLCHAIN_LD_LINK_ELF_LIBRARIES_PRE_SCRIPT}
@@ -141,6 +147,7 @@ function(toolchain_ld_link_elf)
     ${LINKERFLAGPREFIX},-Map=${TOOLCHAIN_LD_LINK_ELF_OUTPUT_MAP}
     ${LINKERFLAGPREFIX},--whole-archive
     ${ZEPHYR_LIBS_PROPERTY}
+    ${ZVM_FDT_LIBS}
     ${LINKERFLAGPREFIX},--no-whole-archive
     kernel
     $<TARGET_OBJECTS:${OFFSETS_LIB}>

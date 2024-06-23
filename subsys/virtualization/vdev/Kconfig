@@ -161,6 +161,12 @@ config VM_I2CBUS_CONTROLLER_INIT_PRIORITY
 	help
 		I2C devices priority.
 
+config VM_I2C_INTERRUPT_DRIVEN
+	bool "VM i2c interrupt."
+	default y
+	help
+		Passthrough i2c interrupt.
+
 endif
 
 config VM_PWM_CONTROLLER

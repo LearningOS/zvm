@@ -6,10 +6,6 @@
 
 /{
 	aliases {
-		vmserial1 = "/soc/uart@9001000";
-		vmserial2 = "/soc/uart@9002000";
-        vmplatform = "/soc/platform@c000000";
-        vmfw = "/soc/fw-cfg@9020000";
         vmvirtio1 = "/soc/virtio_mmio@a000000";
         vmvirtio2 = "/soc/virtio_mmio@a000200";
         vmvirtio3 = "/soc/virtio_mmio@a000400";
@@ -20,11 +16,13 @@
         vmvirtio8 = "/soc/virtio_mmio@a000e00";
         vmvirtio9 = "/soc/virtio_mmio@a001000";
         vmvirtio10 = "/soc/virtio_mmio@a001200";
-        vmgpioctrl = "/soc/pl061@9030000";
-//        vmpcie = "/soc/pcie@10000000";
-        vmrtc = "/soc/pl031@9010000";
-        vmpmu = "/soc/pmu";
-        vmflash = "/soc/flash@0";
+        /*Passthrough device.*/
+        //        vmpcie = "/soc/pcie@10000000";
+		ptdevice1 = "/soc/pass_through_device/uart@9001000";
+		ptdevice2 = "/soc/pass_through_device/uart@9002000";
+        ptdevice3 = "/soc/pass_through_device/fw-cfg@9020000";
+        ptdevice4 = "/soc/pass_through_device/pl061@9030000";
+        ptdevice5 = "/soc/pass_through_device/pl031@9010000";
 	};
 
     chosen {
@@ -32,41 +30,6 @@
 	};
 
     soc {
-        uart1: uart@9001000 {
-			compatible = "arm,pl011";
-			reg = <0x00 0x09001000 0x00 0x1000>;
-			interrupts = <GIC_SPI 10 IRQ_TYPE_EDGE 0>;
-			interrupt-names = "irq_0";
-			clocks = <&uartclk>;
-            status = "reserved";
-            current-speed = <115200>;
-			label = "UART_1";
-		};
-
-		uart2: uart@9002000 {
-			compatible = "arm,pl011";
-			reg = <0x00 0x09002000 0x00 0x1000>;
-			interrupts = <GIC_SPI 11 IRQ_TYPE_EDGE 0>;
-			interrupt-names = "irq_0";
-			clocks = <&uartclk>;
-            status = "reserved";
-            current-speed = <115200>;
-			label = "UART_2";
-		};
-
-        platform@c000000 {
-            interrupt-parent = <0x8005>;
-            ranges = <0x00 0x00 0xc000000 0x2000000>;
-            #address-cells = <0x01>;
-            #size-cells = <0x01>;
-            compatible = "qemu,platform\0simple-bus";
-        };
-
-        fw-cfg@9020000 {
-            dma-coherent;
-            reg = <0x00 0x9020000 0x00 0x18>;
-            compatible = "qemu,fw-cfg-mmio";
-        };
 
         virtio_mmio@a000000 {
             interrupts = <GIC_SPI 0x10 IRQ_TYPE_EDGE 0>;
@@ -78,7 +41,7 @@
 
         virtio_mmio@a000200 {
             interrupts = <GIC_SPI 0x11 IRQ_TYPE_EDGE 0>;
-            reg = <0x00 0xa000200 0x00 0x1000>;
+            reg = <0x00 0xa000200 0x00 0x200>;
             compatible = "virtio,mmio";
             device_type = "virtio";
             virtio_type = <2>;
@@ -86,7 +49,7 @@
 
         virtio_mmio@a000400 {
             interrupts = <GIC_SPI 0x12 IRQ_TYPE_EDGE 0>;
-            reg = <0x00 0xa000400 0x00 0x1000>;
+            reg = <0x00 0xa000400 0x00 0x200>;
             compatible = "virtio,mmio";
             device_type = "virtio";
             virtio_type = <2>;
@@ -94,7 +57,7 @@
 
         virtio_mmio@a000600 {
             interrupts = <GIC_SPI 0x13 IRQ_TYPE_EDGE 0>;
-            reg = <0x00 0xa000600 0x00 0x1000>;
+            reg = <0x00 0xa000600 0x00 0x200>;
             compatible = "virtio,mmio";
             device_type = "virtio";
             virtio_type = <2>;
@@ -102,7 +65,7 @@
 
         virtio_mmio@a000800 {
             interrupts = <GIC_SPI 0x14 IRQ_TYPE_EDGE 0>;
-            reg = <0x00 0xa000800 0x00 0x1000>;
+            reg = <0x00 0xa000800 0x00 0x200>;
             compatible = "virtio,mmio";
             device_type = "virtio";
             virtio_type = <2>;
@@ -110,7 +73,7 @@
 
         virtio_mmio@a000a00 {
             interrupts = <GIC_SPI 0x15 IRQ_TYPE_EDGE 0>;
-            reg = <0x00 0xa000a00 0x00 0x1000>;
+            reg = <0x00 0xa000a00 0x00 0x200>;
             compatible = "virtio,mmio";
             device_type = "virtio";
             virtio_type = <2>;
@@ -118,7 +81,7 @@
 
         virtio_mmio@a000c00 {
             interrupts = <GIC_SPI 0x16 IRQ_TYPE_EDGE 0>;
-            reg = <0x00 0xa000c00 0x00 0x1000>;
+            reg = <0x00 0xa000c00 0x00 0x200>;
             compatible = "virtio,mmio";
             device_type = "virtio";
             virtio_type = <2>;
@@ -126,7 +89,7 @@
 
         virtio_mmio@a000e00 {
             interrupts = <GIC_SPI 0x17 IRQ_TYPE_EDGE 0>;
-            reg = <0x00 0xa000e00 0x00 0x1000>;
+            reg = <0x00 0xa000e00 0x00 0x200>;
             compatible = "virtio,mmio";
             device_type = "virtio";
             virtio_type = <2>;
@@ -134,7 +97,7 @@
 
         virtio_mmio@a001000 {
             interrupts = <GIC_SPI 0x18 IRQ_TYPE_EDGE 0>;
-            reg = <0x00 0xa001000 0x00 0x1000>;
+            reg = <0x00 0xa001000 0x00 0x200>;
             compatible = "virtio,mmio";
             device_type = "virtio";
             virtio_type = <2>;
@@ -142,22 +105,89 @@
 
         virtio_mmio@a001200 {
             interrupts = <GIC_SPI 0x19 IRQ_TYPE_EDGE 0>;
-            reg = <0x00 0xa001200 0x00 0x1000>;
+            reg = <0x00 0xa001200 0x00 0x200>;
             compatible = "virtio,mmio";
             device_type = "virtio";
             virtio_type = <2>;
         };
 
-        pl061@9030000 {
-            phandle = <0x8007>;
-            clock-names = "apb_pclk";
-            clocks = <0x8000>;
-            interrupts = <GIC_SPI 0x07 IRQ_TYPE_LEVEL 0>;
-            gpio-controller;
-            #gpio-cells = <0x02>;
-            compatible = "arm,pl061\0arm,primecell";
-            reg = <0x00 0x9030000 0x00 0x1000>;
+        virtio_mmio@a001400 {
+            interrupts = <GIC_SPI 0x1a IRQ_TYPE_EDGE 0>;
+            reg = <0x00 0xa001400 0x00 0x200>;
+            compatible = "virtio,mmio";
+            device_type = "virtio";
+            virtio_type = <2>;
         };
+
+        platform@c000000 {
+            interrupt-parent = <0x8005>;
+            ranges = <0x00 0x00 0xc000000 0x2000000>;
+            #address-cells = <0x01>;
+            #size-cells = <0x01>;
+            compatible = "qemu,platform\0simple-bus";
+        };
+
+        pmu {
+            interrupts = <GIC_PPI 0x07 IRQ_TYPE_LEVEL 0>;
+            compatible = "arm,armv8-pmuv3";
+        };
+
+        pass_through_device {
+
+            #address-cells = <2>;
+            #size-cells = <2>;
+            ranges;
+
+            uart1: uart@9001000 {
+                compatible = "arm,pl011";
+                reg = <0x00 0x09001000 0x00 0x1000>;
+                interrupts = <GIC_SPI 10 IRQ_TYPE_EDGE 0>;
+                interrupt-names = "irq_0";
+                clocks = <&uartclk>;
+                status = "reserved";
+                current-speed = <115200>;
+                label = "UART_1";
+            };
+
+            uart2: uart@9002000 {
+                compatible = "arm,pl011";
+                reg = <0x00 0x09002000 0x00 0x1000>;
+                interrupts = <GIC_SPI 11 IRQ_TYPE_EDGE 0>;
+                interrupt-names = "irq_0";
+                clocks = <&uartclk>;
+                status = "reserved";
+                current-speed = <115200>;
+                label = "UART_2";
+            };
+
+            fw-cfg@9020000 {
+                dma-coherent;
+                reg = <0x00 0x9020000 0x00 0x18>;
+                compatible = "qemu,fw-cfg-mmio";
+            };
+
+            pl061@9030000 {
+                phandle = <0x8007>;
+                clock-names = "apb_pclk";
+                clocks = <0x8000>;
+                interrupts = <GIC_SPI 0x07 IRQ_TYPE_LEVEL 0>;
+                gpio-controller;
+                #gpio-cells = <0x02>;
+                compatible = "arm,pl061\0arm,primecell";
+                reg = <0x00 0x9030000 0x00 0x1000>;
+            };
+
+            pl031@9010000 {
+                clock-names = "apb_pclk";
+                clocks = <0x8000>;
+                interrupts = <GIC_SPI 0x02 IRQ_TYPE_LEVEL 0>;
+                reg = <0x00 0x9010000 0x00 0x1000>;
+                compatible = "arm,pl031\0arm,primecell";
+            };
+
+        };
+
+
 /*
         pcie@10000000 {
             interrupt-map-mask = <0x1800 0x00 0x00 0x07>;
@@ -175,18 +205,6 @@
             compatible = "pci-host-ecam-generic";
         };
 */
-        pl031@9010000 {
-            clock-names = "apb_pclk";
-            clocks = <0x8000>;
-            interrupts = <GIC_SPI 0x02 IRQ_TYPE_LEVEL 0>;
-            reg = <0x00 0x9010000 0x00 0x1000>;
-            compatible = "arm,pl031\0arm,primecell";
-        };
-
-        pmu {
-            interrupts = <GIC_PPI 0x07 IRQ_TYPE_LEVEL 0>;
-            compatible = "arm,armv8-pmuv3";
-        };
 
     };
 

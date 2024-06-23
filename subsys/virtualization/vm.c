@@ -327,6 +327,7 @@ int vm_vcpus_ready(struct vm *vm)
         if (vcpu == NULL) {
             ZVM_LOG_WARN("vm error here, can't find vcpu: vcpu-%d", i);
             k_spin_unlock(&vm->spinlock, key);
+            printk("330 Error physical address\n");
             return -ENODEV;
         }
         vm_vcpu_ready(vcpu);

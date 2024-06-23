@@ -14,7 +14,7 @@
 #include <kernel_structs.h>
 #include <init.h>
 #include <virtualization/zvm.h>
-#include <virtualization/vdev/virt_device.h>
+#include <virtualization/vm_device.h>
 #include <virtualization/vdev/virt_syscon.h>
 
 LOG_MODULE_DECLARE(ZVM_MODULE_NAME);

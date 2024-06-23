@@ -8,21 +8,26 @@
 #include <zephyr.h>
 #include <kernel.h>
 #include <device.h>
+#include <irq.h>
 #include <sys/dlist.h>
 #include <spinlock.h>
 #include <drivers/uart.h>
 #include <virtualization/zvm.h>
-#include <virtualization/vm_dev.h>
+#include <virtualization/vm_device.h>
 #include <virtualization/vm_mm.h>
 #include <virtualization/vdev/vgic_v3.h>
 #include <virtualization/vm_console.h>
 #include <virtualization/vdev/fiq_debugger.h>
-#include <virtualization/vdev/virt_device.h>
 #include <virtualization/vdev/virtio/virtio.h>
 #include <virtualization/vdev/virtio/virtio_blk.h>
 #include <virtualization/vdev/virtio/virtio_mmio.h>
 
 LOG_MODULE_DECLARE(ZVM_MODULE_NAME);
+
+#define DEV_CFG(dev) \
+	((const struct virt_device_config * const)(dev)->config)
+#define DEV_DATA(dev) \
+	((struct virt_device_data *)(dev)->data)
 
 int __weak vm_init_bdspecific_device(struct vm *vm)
 {
@@ -81,13 +86,11 @@ struct virt_dev *vm_virt_dev_add(struct vm *vm, const char *dev_name, bool pt_fl
     vm_dev->priv_data = NULL;
     vm_dev->priv_vdev = NULL;
 
+    sys_dnode_init(&vm_dev->vdev_node);
     sys_dlist_append(&vm->vdev_list, &vm_dev->vdev_node);
 
     return vm_dev;
 }
-
-#define DEV_DATA(dev) \
-	((struct virt_device_data *)(dev)->data)
 
 int vdev_mmio_abort(arch_commom_regs_t *regs, int write, uint64_t addr,
                 uint64_t *value, uint16_t size)
@@ -176,12 +179,12 @@ int handle_vm_device_emulate(struct vm *vm, uint64_t pa_addr)
     struct virt_dev *vm_dev, *chosen_dev = NULL;
     struct zvm_dev_lists *vdev_list;
     struct  _dnode *d_node, *ds_node;
-    const struct device *dev;
+    struct device *dev;
     k_spinlock_key_t key;
     key = k_spin_lock(&vm_device_chosen.lock);
 
     vdev_list = get_zvm_dev_lists();
-    SYS_DLIST_FOR_EACH_NODE_SAFE(&vdev_list->dev_idle_list, d_node, ds_node){
+    SYS_DLIST_FOR_EACH_NODE_SAFE(&vdev_list->dev_idle_list, d_node, ds_node) {
         vm_dev = CONTAINER_OF(d_node, struct virt_dev, vdev_node);
         /* Match the memory address ? */
         if(pa_addr >= vm_dev->vm_vdev_paddr && pa_addr < (vm_dev->vm_vdev_paddr+vm_dev->vm_vdev_size)){
@@ -190,7 +193,7 @@ int handle_vm_device_emulate(struct vm *vm, uint64_t pa_addr)
         }
     }
 
-    if(vm_device_chosen.chosen_flag){
+    if(vm_device_chosen.chosen_flag) {
         chosen_dev = vm_virt_dev_add(vm, vm_dev->name, vm_dev->dev_pt_flag, vm_dev->shareable,
                             vm_dev->vm_vdev_paddr, vm_dev->vm_vdev_paddr,
                             vm_dev->vm_vdev_size, vm_dev->hirq, vm_dev->hirq);
@@ -206,6 +209,7 @@ int handle_vm_device_emulate(struct vm *vm, uint64_t pa_addr)
 
         vm_device_irq_init(vm, chosen_dev);
         dev = (struct device *)vm_dev->priv_data;
+
         chosen_dev->priv_data = (void *)dev;
         vdev_irq_callback_user_data_set(dev, vm_device_callback_func, chosen_dev);
 
@@ -234,6 +238,87 @@ static void zvm_virtio_emu_register(void)
 #endif
 }
 #endif
+
+static void virt_device_isr(const void *user_data)
+{
+    uint32_t virq;
+    int err = 0;
+    const struct virt_dev *vdev = (const struct virt_dev *)user_data;
+
+    virq = vdev->virq;
+    if (virq == VM_DEVICE_INVALID_VIRQ) {
+        ZVM_LOG_WARN("Invalid interrupt occur! \n");
+        return;
+    }
+    if (!vdev->vm) {
+        ZVM_LOG_WARN("VM struct not exit here!");
+        return;
+    }
+
+    err = set_virq_to_vm(vdev->vm, virq);
+    if (err < 0) {
+        ZVM_LOG_WARN("Send virq to vm error!");
+    }
+
+}
+
+
+/**
+ * @brief Set isr callback function for virt device.
+ */
+void virt_device_irq_callback_data_set(int irq, int priority, void *user_data)
+{
+    static int vector_num;
+
+    vector_num = irq_connect_dynamic(irq, 1, virt_device_isr, user_data, 0);
+    if(vector_num < 0){
+        ZVM_LOG_WARN("Connect dynamic irq error! \n");
+        ZVM_LOG_WARN("irq: %d, priority: %d. \n", irq, priority);
+        return;
+    }
+	irq_enable(irq);
+}
+
+struct virt_dev *allocate_device_to_vm(const struct device *dev, struct vm *vm,
+                        struct virt_dev *vdev_desc, bool pt_flag, bool shareable)
+{
+    struct virt_dev *vdev;
+
+    vdev = vm_virt_dev_add(vm, dev->name, pt_flag, shareable, DEV_CFG(dev)->reg_base,
+					vdev_desc->vm_vdev_paddr, DEV_CFG(dev)->reg_size,
+					DEV_CFG(dev)->hirq_num, vdev_desc->virq);
+    if(!vdev){
+        return NULL;
+    }
+
+    vm_device_irq_init(vm, vdev);
+    return vdev;
+}
+
+void vm_device_callback_func(const struct device *dev, void *cb,
+                void *user_data)
+{
+    uint32_t virq;
+    ARG_UNUSED(cb);
+    int err = 0;
+    const struct virt_dev *vdev = (const struct virt_dev *)user_data;
+
+    virq = vdev->virq;
+    if (virq == VM_DEVICE_INVALID_VIRQ) {
+        ZVM_LOG_WARN("Invalid interrupt occur! \n");
+        return;
+    }
+    if (!vdev->vm) {
+        ZVM_LOG_WARN("VM struct not exit here!");
+        return;
+    }
+
+    err = set_virq_to_vm(vdev->vm, virq);
+    if (err < 0) {
+        ZVM_LOG_WARN("Send virq to vm error!");
+    }
+
+}
 
 int vm_device_init(struct vm *vm)
 {

@@ -193,11 +193,11 @@ static int vm_init_mem_create(struct vm_mem_domain *vmem_domain)
         return ret;
     }
 
-#ifdef CONFIG_DTB_FILE_INPUT
+#ifdef CONFIG_VM_DTB_FILE_INPUT
     if(vm->os->type == OS_TYPE_LINUX){
         ret = vm_dtb_mem_create(vmem_domain);
     }
-#endif /* CONFIG_DTB_FILE_INPUT */
+#endif /* CONFIG_VM_DTB_FILE_INPUT */
 
     return ret;
 }

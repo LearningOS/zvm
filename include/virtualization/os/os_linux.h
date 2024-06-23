@@ -23,10 +23,10 @@
 #define LINUX_VMSYS_BASE        DT_PROP(DT_NODELABEL(linux_ddr), vm_reg_base)
 #define LINUX_VMSYS_SIZE        DT_PROP(DT_NODELABEL(linux_ddr), vm_reg_size)
 
-#ifdef CONFIG_DTB_FILE_INPUT
+#ifdef CONFIG_VM_DTB_FILE_INPUT
 #define LINUX_DTB_MEM_BASE        DT_PROP(DT_INST(0, linux_vm), dtb_address)
 #define LINUX_DTB_MEM_SIZE        DT_PROP(DT_INST(0, linux_vm), dtb_size)
-#endif /* CONFIG_DTB_FILE_INPUT */
+#endif /* CONFIG_VM_DTB_FILE_INPUT */
 
 struct vm_mem_domain;
 

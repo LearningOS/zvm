@@ -11,7 +11,7 @@
 #include <device.h>
 #include <devicetree.h>
 #include <virtualization/zvm.h>
-#include <virtualization/vdev/virt_device.h>
+#include <virtualization/vm_device.h>
 #include <virtualization/vdev/vgic_common.h>
 #include <virtualization/vdev/vgic_v3.h>
 #include <virtualization/vdev/virtio/virtio.h>
@@ -217,12 +217,12 @@ int virtio_mmio_read(struct virt_dev *edev,
 }
 
 static int virtio_mmio_notify(struct virtio_device *dev, uint32_t vq)
-{	
+{
 	int err = 0;
 	struct virtio_mmio_dev *m = dev->tra_data;
 
 	m->config.interrupt_status |= VIRTIO_MMIO_INT_VRING;
-	
+
 	err = set_virq_to_vm(dev->guest, m->irq);
 	if(err < 0){
 		printk("Send virq to vm error!\n");
@@ -458,7 +458,7 @@ static void virtio_mmio_irq_config_func_3(const struct device *dev)
 #endif
 
 static struct virtio_device_config virtio_mmio_cfg_port_3 = {
-	.virtio_type = DT_PROP(DT_ALIAS(vmvirtio3), virtio_type),	
+	.virtio_type = DT_PROP(DT_ALIAS(vmvirtio3), virtio_type),
 #ifdef CONFIG_VIRTIO_INTERRUPT_DRIVEN
 	.irq_config_func = virtio_mmio_irq_config_func_3,
 #endif
@@ -477,7 +477,7 @@ static void virtio_mmio_irq_config_func_4(const struct device *dev)
 #endif
 
 static struct virtio_device_config virtio_mmio_cfg_port_4 = {
-	.virtio_type = DT_PROP(DT_ALIAS(vmvirtio4), virtio_type),	
+	.virtio_type = DT_PROP(DT_ALIAS(vmvirtio4), virtio_type),
 #ifdef CONFIG_VIRTIO_INTERRUPT_DRIVEN
 	.irq_config_func = virtio_mmio_irq_config_func_4,
 #endif

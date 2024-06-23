@@ -44,7 +44,7 @@ int zvm_new_guest(size_t argc, char **argv)
 		ZVM_LOG_WARN("Can not create vm struct, VM struct init failed!\n");
 		return ret;
 	}
-	ZVM_LOG_INFO("** Create VM instance successful! \n");
+	ZVM_LOG_INFO("\n**Create VM instance successful! \n");
 
 	ret = vm_ops_init(new_vm);
 	if (ret) {

@@ -11,7 +11,7 @@
 #include <init.h>
 
 #include <drivers/syscon.h>
-#include <virtualization/vdev/virt_device.h>
+#include <virtualization/vm_device.h>
 #include "syscon_common.h"
 
 struct syscon_generic_config {

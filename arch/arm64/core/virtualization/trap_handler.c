@@ -8,7 +8,7 @@
 #include <init.h>
 #include <device.h>
 #include <virtualization/zvm.h>
-#include <virtualization/vm_dev.h>
+#include <virtualization/vm_device.h>
 #include <virtualization/arm/mm.h>
 #include <virtualization/arm/trap_handler.h>
 #include <virtualization/arm/cpu.h>
