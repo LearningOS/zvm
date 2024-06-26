@@ -83,3 +83,24 @@ Sig-Zephyr分享视频：
 2.  新建 Feat_xxx 分支
 3.  提交代码
 4.  新建 Pull Request
+
+boot cmd
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+# run zephyr uart9m1
+mw 0xfdc6001c 0xffff2110
+mw 0xfdc60020 0xffff2112
+mw 0xfdc60074 0x04400440
+mw 0xfdc60310 0x01000100
+setenv ipaddr 192.168.1.109
+setenv serverip 192.168.1.162
+tftp 0x40000000 pt_test/zephyr.bin; dcache flush;  icache flush; dcache off; icache off; go 0x40000000
+
+# run zvm uart9m1
+mw 0xfdc6001c 0xffff2110
+mw 0xfdc60020 0xffff2112
+mw 0xfdc60074 0x04400440
+mw 0xfdc60310 0x01000100
+setenv ipaddr 192.168.1.109
+setenv serverip 192.168.1.162
+tftp 0x10000000 pt_test/zvm_host.bin; tftp 0x48000000 pt_test/zephyr.bin; dcache flush; icache flush; dcache off; icache off; go 0x10000000

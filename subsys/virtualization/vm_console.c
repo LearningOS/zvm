@@ -4,7 +4,6 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  */
-
 #include <zephyr.h>
 #include <kernel.h>
 #include <drivers/uart.h>
@@ -18,6 +17,9 @@
 #include <virtualization/vm_device.h>
 
 LOG_MODULE_DECLARE(ZVM_MODULE_NAME);
+
+#define DEV_DATA(dev) \
+	((struct virt_device_data *)(dev)->data)
 
 int vm_console_create(struct vm *vm)
 {
@@ -41,11 +43,11 @@ int vm_console_create(struct vm *vm)
             /* move device to used node! */
             sys_dlist_remove(&vm_dev->vdev_node);
             sys_dlist_append(&vdev_list->dev_used_list, &vm_dev->vdev_node);
-
             vm_device_irq_init(vm, chosen_dev);
+
             dev = (struct device *)vm_dev->priv_data;
-            virt_device_irq_callback_data_set(chosen_dev->hirq, 0, chosen_dev);
-            //vdev_irq_callback_user_data_set(dev, vm_device_callback_func, chosen_dev);
+            DEV_DATA(dev)->device_data = chosen_dev;
+
             ZVM_LOG_INFO("** Add %s device to vm successful. \n", chosen_dev->name);
             return 0;
         }

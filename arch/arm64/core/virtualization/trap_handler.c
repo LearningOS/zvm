@@ -51,13 +51,14 @@ static int handle_ftrans_desc(int iss_dfsc, uint64_t pa_addr,
     if(ret){
         reg_value = find_index_reg(reg_index, regs);
         *reg_value = 0xfefefefefefefefe;
-        ZVM_LOG_WARN("VM's mem abort addr: 0x%llx ! \n", pa_addr);
+        ZVM_LOG_ERR("Unable to handle Date abort in address: 0x%llx ! \n", pa_addr);
+        ZVM_LOG_ERR("A stage-2 translation table need to set for this device address. \n", pa_addr);
         /**
          * if the device is allocated, whether it can be emulated
          * by virtIO?
         */
     }else{
-        vm_mem_domain_partitions_add(vcpu->vm->vmem_domain);
+        ret = vm_mem_domain_partitions_add(vcpu->vm->vmem_domain);
         vcpu->arch->ctxt.regs.pc -= (GET_ESR_IL(esr_elx)) ? 4 : 2;
     }
 #endif

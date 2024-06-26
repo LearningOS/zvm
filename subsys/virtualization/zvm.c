@@ -215,6 +215,8 @@ static int zvm_init_idle_device_1(const struct device *dev, struct virt_dev *vde
     vm_dev->priv_data = (void *)dev;
 
     printk("Init idle device %s successful! \n", vm_dev->name);
+    printk("The device's paddress is 0x%x, paddress is 0x%x, size is 0x%x, hirq is %d, virq is %d. \n",
+            vm_dev->vm_vdev_paddr, vm_dev->vm_vdev_vaddr, vm_dev->vm_vdev_size, vm_dev->hirq, vm_dev->virq);
 
     sys_dnode_init(&vm_dev->vdev_node);
     sys_dlist_append(&dev_list->dev_idle_list, &vm_dev->vdev_node);

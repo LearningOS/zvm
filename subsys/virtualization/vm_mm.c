@@ -509,6 +509,7 @@ int vm_mem_domain_partitions_add(struct vm_mem_domain *vmem_dm)
         vpart = CONTAINER_OF(d_node, struct vm_mem_partition, vpart_node);
         ret = vm_mem_domain_partition_add(vmem_dm, vpart);
         if (ret) {
+            ZVM_LOG_ERR("vpart memory map failed, vpart.base 0x%lx, vpart.size 0x%lx.", vpart->part_hpa_base, vpart->part_hpa_size);
             k_spin_unlock(&vmem_dm->spin_mmlock, key);
             return ret;
         }

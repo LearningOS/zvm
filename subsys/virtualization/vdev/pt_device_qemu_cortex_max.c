@@ -69,7 +69,7 @@ static void pass_through_device_isr(const struct device *dev)
 	if(DEV_DATA(dev)->device_data){
 		vm_device_callback_func(dev, NULL, DEV_DATA(dev)->device_data);
 	} else{
-		printk("irh handle error, vdev is NULL, please check the device: %s\n", dev->name);
+		printk("irq handle error, vdev is NULL, please check the device: %s\n", dev->name);
 	}
 
     /*set special function for vm device irq route*/

@@ -189,42 +189,28 @@ int handle_vm_device_emulate(struct vm *vm, uint64_t pa_addr)
         /* Match the memory address ? */
         if(pa_addr >= vm_dev->vm_vdev_paddr && pa_addr < (vm_dev->vm_vdev_paddr+vm_dev->vm_vdev_size)){
             vm_device_chosen.chosen_flag = true;
-            break;
-        }
-    }
 
-    if(vm_device_chosen.chosen_flag) {
-        chosen_dev = vm_virt_dev_add(vm, vm_dev->name, vm_dev->dev_pt_flag, vm_dev->shareable,
+            chosen_dev = vm_virt_dev_add(vm, vm_dev->name, vm_dev->dev_pt_flag, vm_dev->shareable,
                             vm_dev->vm_vdev_paddr, vm_dev->vm_vdev_paddr,
                             vm_dev->vm_vdev_size, vm_dev->hirq, vm_dev->hirq);
-        if(!chosen_dev){
-            ZVM_LOG_WARN("there are no idle device %s for vm!", vm_dev->name);
-            vm_device_chosen.chosen_flag = false;
+            if(!chosen_dev){
+                ZVM_LOG_WARN("there are no idle device %s for vm!", vm_dev->name);
+                vm_device_chosen.chosen_flag = false;
+                k_spin_unlock(&vm_device_chosen.lock, key);
+                return -ENODEV;
+            }
+            /* move device to used node! */
+            sys_dlist_remove(&vm_dev->vdev_node);
+            sys_dlist_append(&vdev_list->dev_used_list, &vm_dev->vdev_node);
+            vm_device_irq_init(vm, chosen_dev);
+
+            dev = (struct device *)vm_dev->priv_data;
+            DEV_DATA(dev)->device_data = chosen_dev;
+
+            ZVM_LOG_INFO("** Adding %s device to %s. \n", chosen_dev->name, vm->vm_name);
             k_spin_unlock(&vm_device_chosen.lock, key);
-            return -ENODEV;
+            return 0;
         }
-        /* move device to used node! */
-        sys_dlist_remove(&vm_dev->vdev_node);
-        sys_dlist_append(&vdev_list->dev_used_list, &vm_dev->vdev_node);
-
-        vm_device_irq_init(vm, chosen_dev);
-        dev = (struct device *)vm_dev->priv_data;
-
-        chosen_dev->priv_data = (void *)dev;
-        vdev_irq_callback_user_data_set(dev, vm_device_callback_func, chosen_dev);
-
-        ret = ((struct virt_device_api *)dev->api)->init_fn(dev, vm, chosen_dev);
-        if (ret) {
-            vm_device_chosen.chosen_flag = false;
-            k_spin_unlock(&vm_device_chosen.lock, key);
-            ZVM_LOG_WARN(" Init device error! \n");
-            return -EFAULT;
-        }
-
-        ZVM_LOG_WARN("Add passthrough device %s for vm!", dev->name);
-        vm_device_chosen.chosen_flag = false;
-        k_spin_unlock(&vm_device_chosen.lock, key);
-        return 0;
     }
     k_spin_unlock(&vm_device_chosen.lock, key);
     return -ENODEV;
@@ -259,7 +245,6 @@ static void virt_device_isr(const void *user_data)
     if (err < 0) {
         ZVM_LOG_WARN("Send virq to vm error!");
     }
-
 }
 
 
