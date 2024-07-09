@@ -45,10 +45,19 @@ static int handle_ftrans_desc(int iss_dfsc, uint64_t pa_addr,
 #else
     uint16_t reg_index = dabt->srt;
     uint64_t *reg_value;
+    reg_value = find_index_reg(reg_index, regs);
+    if (reg_value == NULL) {
+        reg_value = &wzr_reg;
+    }
 
     /* check that if it is a device memory fault */
     ret = handle_vm_device_emulate(vcpu->vm, pa_addr);
     if(ret){
+        /* pci initial sucessful. */
+        if(ret > 0){
+            return 0;
+        }
+
         reg_value = find_index_reg(reg_index, regs);
         *reg_value = 0xfefefefefefefefe;
         ZVM_LOG_ERR("Unable to handle Date abort in address: 0x%llx ! \n", pa_addr);
@@ -110,7 +119,7 @@ static int handle_faccess_desc(int iss_dfsc, uint64_t pa_addr,
         ZVM_LOG_WARN("Handle mmio read/write failed! The addr: %llx \n", addr);
         return -ENODEV;
     }
-    return 0;
+    return ret;
 }
 
 static int cpu_unknwn_sync(arch_commom_regs_t *arch_ctxt, uint64_t esr_elx)

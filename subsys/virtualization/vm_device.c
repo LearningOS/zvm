@@ -21,6 +21,8 @@
 #include <virtualization/vdev/virtio/virtio.h>
 #include <virtualization/vdev/virtio/virtio_blk.h>
 #include <virtualization/vdev/virtio/virtio_mmio.h>
+#include <virtualization/vdev/virt_pci.h>
+#include <virtualization/vdev/shmem.h>
 
 LOG_MODULE_DECLARE(ZVM_MODULE_NAME);
 
@@ -44,14 +46,53 @@ static int vm_vdev_mem_add(struct vm *vm, struct virt_dev *vdev)
     }else{
         attrs = MT_VM_DEVICE_MEM | MT_S2_ACCESS_OFF;
     }
+    if(strcmp(vdev->name, "VM_SHMEM")==0){
+        attrs = MT_VM_DEVICE_MEM | MT_S2_ACCESS_OFF;
+    }
 
     return vm_vdev_mem_create(vm->vmem_domain, vdev->vm_vdev_paddr,
             vdev->vm_vdev_vaddr, vdev->vm_vdev_size, attrs);
 
 }
 
+struct virt_dev *vm_virt_dev_add_no_memmap(struct vm *vm, const char *dev_name, bool pt_flag,
+                bool shareable, uint64_t dev_pbase, uint64_t dev_hva,
+                    uint32_t dev_size, uint32_t dev_hirq, uint32_t dev_virq)
+{
+    uint16_t name_len;
+    int ret;
+    struct virt_dev *vm_dev;
+
+    vm_dev = (struct virt_dev *)k_malloc(sizeof(struct virt_dev));
+	if (!vm_dev) {
+        return NULL;
+    }
+
+    name_len = strlen(dev_name);
+    name_len = name_len > VIRT_DEV_NAME_LENGTH ? VIRT_DEV_NAME_LENGTH : name_len;
+    strncpy(vm_dev->name, dev_name, name_len);
+    vm_dev->name[name_len] = '\0';
+
+    vm_dev->dev_pt_flag = pt_flag;
+    vm_dev->shareable = shareable;
+    vm_dev->vm_vdev_paddr = dev_pbase;
+    vm_dev->vm_vdev_vaddr = dev_hva;
+    vm_dev->vm_vdev_size = dev_size;
+    vm_dev->virq = dev_virq;
+    vm_dev->hirq = dev_hirq;
+    vm_dev->vm = vm;
+
+    /*Init private data and vdev*/
+    vm_dev->priv_data = NULL;
+    vm_dev->priv_vdev = NULL;
+
+    sys_dlist_append(&vm->vdev_list, &vm_dev->vdev_node);
+
+    return vm_dev;
+}
+
 struct virt_dev *vm_virt_dev_add(struct vm *vm, const char *dev_name, bool pt_flag,
-                bool shareable, uint32_t dev_pbase, uint32_t dev_vbase,
+                bool shareable, uint64_t dev_pbase, uint64_t dev_vbase,
                     uint32_t dev_size, uint32_t dev_hirq, uint32_t dev_virq)
 {
     uint16_t name_len;
@@ -106,6 +147,7 @@ int vdev_mmio_abort(arch_commom_regs_t *regs, int write, uint64_t addr,
 
     SYS_DLIST_FOR_EACH_NODE_SAFE(&vm->vdev_list, d_node, ds_node){
         vdev = CONTAINER_OF(d_node, struct virt_dev, vdev_node);
+        // printk("vdevname:%s\n", vdev->name);
         vdevice_instance = (struct virtual_device_instance *)vdev->priv_data;
         /*shareable device, which is used for virtio mmio. */
         if (vdev->shareable) {
@@ -113,14 +155,28 @@ int vdev_mmio_abort(arch_commom_regs_t *regs, int write, uint64_t addr,
                 dev = (const struct device* const)vdev->priv_data;
 				if (write) {
 					return ((struct virtio_mmio_driver_api *)((struct virt_device_api \
-                    *)dev->api)->device_driver_api)->write(vdev, addr - vdev->vm_vdev_vaddr, 0, (uint32_t)*reg_value, size);
+                    *)dev->api)->device_driver_api)->write(vdev, addr - vdev->vm_vdev_vaddr, 0, (uint64_t)*reg_value, size);
 				} else {
 					return ((struct virtio_mmio_driver_api *)((struct virt_device_api \
-                    *)dev->api)->device_driver_api)->read(vdev, addr - vdev->vm_vdev_vaddr, (uint32_t *)reg_value, size);
+                    *)dev->api)->device_driver_api)->read(vdev, addr - vdev->vm_vdev_vaddr, (uint64_t *)reg_value, size);
 				}
 			}
 		}else if(vdevice_instance != NULL){
             if(DEV_DATA(vdevice_instance)->vdevice_type & VM_DEVICE_PRE_KERNEL_1){
+                // if(addr == 0x40300000){
+
+                //     printk("zephyr YES!\n");
+
+                //     if (write) {
+                //         printk("zephyr YESOK!\n");
+                //         return ((const struct virt_device_api * \
+                //             const)(vdevice_instance->api))->virt_device_write(vdev, addr, reg_value);
+                //     }else{
+                //         return ((const struct virt_device_api * \
+                //             const)(vdevice_instance->api))->virt_device_read(vdev, addr, reg_value);
+                //     }
+                // }
+                // else
                 if ((addr >= vdev->vm_vdev_paddr) && (addr < vdev->vm_vdev_paddr + vdev->vm_vdev_size)) {
                     if (write) {
                         return ((const struct virt_device_api * \
@@ -182,6 +238,15 @@ int handle_vm_device_emulate(struct vm *vm, uint64_t pa_addr)
     struct device *dev;
     k_spinlock_key_t key;
     key = k_spin_lock(&vm_device_chosen.lock);
+
+    /* Check whether it is a pci bus device or pci device */
+    // ret = virt_pci_emulation(vm, pa_addr, write, value);
+    // if(!ret){
+    //     return PCI_TRANSUCESS;
+    // } else if(ret > 0){
+    //     /*Add pci device, but no passthrough interrupt.*/
+    //     return 0;
+    // }
 
     vdev_list = get_zvm_dev_lists();
     SYS_DLIST_FOR_EACH_NODE_SAFE(&vdev_list->dev_idle_list, d_node, ds_node) {
@@ -315,6 +380,13 @@ int vm_device_init(struct vm *vm)
         ZVM_LOG_WARN("Init vm debug console error! \n");
         return -EMMAO;
     }
+
+    ret = vm_mem_create(vm);
+	if (ret) {
+        ZVM_LOG_WARN("Init vm mem error! \n");
+        return -EMMAO;
+    }
+
 
 	/* Assign ids to virtual devices. */
 	for (i = 0; i < zvm_virtual_devices_count_get(); i++) {

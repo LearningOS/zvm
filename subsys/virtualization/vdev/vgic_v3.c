@@ -25,6 +25,7 @@
 #include <virtualization/vm_console.h>
 #include <virtualization/vm_device.h>
 
+
 LOG_MODULE_DECLARE(ZVM_MODULE_NAME);
 
 #define VM_GIC_NAME			vm_gic_v3

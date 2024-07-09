@@ -206,9 +206,14 @@ static int zvm_init_idle_device_1(const struct device *dev, struct virt_dev *vde
     vm_dev->name[name_len] = '\0';
 
     vm_dev->vm_vdev_paddr = ((struct virt_device_config *)dev->config)->reg_base;
+    printk("vm_dev_paddr:0x%x\n", vm_dev->vm_vdev_paddr);
     vm_dev->vm_vdev_vaddr = VM_DEVICE_INVALID_BASE;
     vm_dev->vm_vdev_size = ((struct virt_device_config *)dev->config)->reg_size;
+    printk("vm_dev_size:0x%x\n", vm_dev->vm_vdev_size);
+    // if(vm_dev->vm_vdev_paddr == 0xf9000000) vm_dev->hirq = 0x29;
+    // else 
     vm_dev->hirq = ((struct virt_device_config *)dev->config)->hirq_num;
+    printk("vm_dev_hirq:0x%x\n", vm_dev->hirq);
     vm_dev->virq = VM_DEVICE_INVALID_VIRQ;
     vm_dev->vm = NULL;
 

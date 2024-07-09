@@ -229,7 +229,7 @@ void vm_device_callback_func(const struct device *dev, void *cb, void *user_data
  * @brief According to the device info, create a vm device for the para @vm.
 */
 struct virt_dev *vm_virt_dev_add(struct vm *vm, const char *dev_name, bool pt_flag,
-                bool shareable, uint32_t dev_pbase, uint32_t dev_vbase,
+                bool shareable, uint64_t dev_pbase, uint64_t dev_vbase,
                     uint32_t dev_size, uint32_t dev_hirq, uint32_t dev_virq);
 
 /**
@@ -253,6 +253,7 @@ int vm_vdev_pause(struct vcpu *vcpu);
  * 2. Rerun the fault code and access the physical device memory.
 */
 int handle_vm_device_emulate(struct vm *vm, uint64_t pa_addr);
+// int handle_vm_device_emulate(struct vm *vm, uint64_t pa_addr, int write, uint64_t *value);
 
 void virt_device_irq_callback_data_set(int irq, int priority, void *user_data);
 

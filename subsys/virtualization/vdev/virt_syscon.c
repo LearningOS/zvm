@@ -17,6 +17,7 @@
 #include <virtualization/vm_device.h>
 #include <virtualization/vdev/virt_syscon.h>
 
+
 LOG_MODULE_DECLARE(ZVM_MODULE_NAME);
 
 #define VIRT_SYSCON_NAME			vm_syscon

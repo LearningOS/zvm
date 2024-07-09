@@ -29,7 +29,7 @@ int vm_console_create(struct vm *vm)
     const struct device *dev;
 
     vdev_list = get_zvm_dev_lists();
-    SYS_DLIST_FOR_EACH_NODE_SAFE(&vdev_list->dev_idle_list, d_node, ds_node){
+    SYS_DLIST_FOR_EACH_NODE_SAFE(&vdev_list->dev_idle_list, d_node, ds_node) {
         vm_dev = CONTAINER_OF(d_node, struct virt_dev, vdev_node);
         /* host uart device ? */
         if(!strncmp(VM_DEFAULT_CONSOLE_NAME, vm_dev->name, VM_DEFAULT_CONSOLE_NAME_LEN)) {
