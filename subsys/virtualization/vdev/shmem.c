@@ -40,7 +40,7 @@ static int vm_virt_mem_init(const struct device *dev, struct vm *vm, struct virt
 	struct mem_vdevice *mem;
 	struct zvm_dev_lists* vdev_list;
 	struct  _dnode *d_node, *ds_node;
-    struct virt_dev *vm_dev, *chosen_dev = NULL;
+    struct virt_dev *vm_dev;
 	char *dev_name = "VM_SHMEM";
 	mem = (struct mem_vdevice *)k_malloc(sizeof(struct mem_vdevice));
     if (!mem) {
@@ -87,9 +87,11 @@ static int vm_virt_mem_init(const struct device *dev, struct vm *vm, struct virt
 		vdev->priv_data = mem_instance;
 		vdev->priv_vdev = dev;
                                                                                                                                                                                                                                                                                                                                                                                                                                                                        ;
-		// if(vm->os->type == 1) sys_dlist_remove(&vdev->vdev_node);
-		// //sys_dlist_remove(&vdev->vdev_node);
-    	// sys_dlist_append(&vdev_list->dev_used_list, &vdev->vdev_node);
+		if(vm->os->type == 1){
+			sys_dlist_remove(&vdev->vdev_node);
+			sys_dlist_append(&vdev_list->dev_used_list, &vdev->vdev_node);
+		}
+
 		ZVM_LOG_INFO("** Add %s device to vm successful. \n", dev->name);
 
 		return 0;
@@ -102,12 +104,11 @@ static int vm_virt_mem_init(const struct device *dev, struct vm *vm, struct virt
 */
 int memory_read(struct virt_dev *vdev, uint64_t addr, uint64_t *value)
 {
-	uint64_t *hva;
 	uint64_t read_value;
 
 
 	read_value = sys_read64(vdev->vm_vdev_paddr);
-	printk("vm_vdev_paddr: 0x%x, read_value: 0x%x\n", vdev->vm_vdev_paddr, read_value);
+	printk("vm_vdev_paddr: 0x%x, read_value: 0x%llx\n", vdev->vm_vdev_paddr, read_value);
 	*(uint64_t *)value = read_value;
 	return read_value;
 }
@@ -117,10 +118,9 @@ int memory_read(struct virt_dev *vdev, uint64_t addr, uint64_t *value)
 */
 int memory_write(struct virt_dev *vdev, uint64_t addr, uint64_t *value)
 {
-    uint64_t *hva;
 	uint64_t value_w = *(uint64_t *)value;
 
-	printk("vm_vdev_paddr: 0x%x, value: 0x%x\n", vdev->vm_vdev_paddr, value_w);
+	printk("vm_vdev_paddr: 0x%x, value: 0x%llx\n", vdev->vm_vdev_paddr, value_w);
 	sys_write64(value_w, vdev->vm_vdev_paddr);
 
 

@@ -40,7 +40,7 @@ static int pass_through_device_init(const struct device *dev)
 	}
 
 	printk("PT-DEVICE: Initialized pass-through device: %s. \n", dev->name);
-	printk("Paddr: %lx, size: %lx, hirq: %d. \n",
+	printk("Paddr: %x, size: %x, hirq: %d. \n",
 		DEV_CFG(dev)->reg_base, DEV_CFG(dev)->reg_size, DEV_CFG(dev)->hirq_num);
 	return 0;
 }
@@ -89,6 +89,80 @@ static const struct virt_device_api virt_ptdevice_api = {
  * Add pass-through instance for each device. just need edit below
  * function.
  */
+
+/*---------------------Date for each pt device---------------------------*/
+/*irq exist? set this configuration.*/
+
+// static void ptdevice_irq_config_func_9(const struct device *dev)
+// {
+// 	IRQ_CONNECT(DT_IRQN(DT_ALIAS(ptdevice9)),
+// 		    DT_IRQ(DT_ALIAS(ptdevice9), priority),
+// 		    pass_through_device_isr,
+// 		    DEVICE_DT_GET(DT_ALIAS(ptdevice9)),
+// 		    0);
+// }
+/*irq exist? if not, set function NULL.*/
+static struct pass_through_device_config ptdevice_cfg_port_9 = {
+	.irq_config_func = NULL,//ptdevice_irq_config_func_9,
+	.ptdev_spec_init_func = NULL,
+	.ptdev_spec_irq_func = NULL,
+};
+
+static struct virt_device_config virt_ptdevice_cfg_9 = {
+	.reg_base = DT_REG_ADDR(DT_ALIAS(ptdevice9)),
+	.reg_size = DT_REG_SIZE(DT_ALIAS(ptdevice9)),
+	.hirq_num = DT_IRQN(DT_ALIAS(ptdevice9)),
+	.device_config = &ptdevice_cfg_port_9,
+};
+
+static struct virt_device_data virt_ptdevice_data_port_9 = {
+	.device_data = NULL,
+};
+
+DEVICE_DT_DEFINE(DT_ALIAS(ptdevice9),
+            &pass_through_device_init,
+            NULL, &virt_ptdevice_data_port_9, &virt_ptdevice_cfg_9,
+			POST_KERNEL,
+            CONFIG_SERIAL_INIT_PRIORITY,
+            &virt_ptdevice_api);
+/*------------------------cut line---------------------------------------*/
+
+
+/*---------------------Date for each pt device---------------------------*/
+/*irq exist? set this configuration.*/
+static void ptdevice_irq_config_func_8(const struct device *dev)
+{
+	IRQ_CONNECT(DT_IRQN(DT_ALIAS(ptdevice8)),
+		    DT_IRQ(DT_ALIAS(ptdevice8), priority),
+		    pass_through_device_isr,
+		    DEVICE_DT_GET(DT_ALIAS(ptdevice8)),
+		    0);
+}
+/*irq exist? if not, set function NULL.*/
+static struct pass_through_device_config ptdevice_cfg_port_8 = {
+	.irq_config_func = ptdevice_irq_config_func_8,
+	.ptdev_spec_init_func = NULL,
+	.ptdev_spec_irq_func = NULL,
+};
+
+static struct virt_device_config virt_ptdevice_cfg_8 = {
+	.reg_base = DT_REG_ADDR(DT_ALIAS(ptdevice8)),
+	.reg_size = DT_REG_SIZE(DT_ALIAS(ptdevice8)),
+	.hirq_num = DT_IRQN(DT_ALIAS(ptdevice8)),
+	.device_config = &ptdevice_cfg_port_8,
+};
+
+static struct virt_device_data virt_ptdevice_data_port_8 = {
+	.device_data = NULL,
+};
+
+DEVICE_DT_DEFINE(DT_ALIAS(ptdevice8),
+            &pass_through_device_init,
+            NULL, &virt_ptdevice_data_port_8, &virt_ptdevice_cfg_8,
+			POST_KERNEL,
+            CONFIG_SERIAL_INIT_PRIORITY,
+            &virt_ptdevice_api);
+/*------------------------cut line---------------------------------------*/
 
 /*---------------------Date for each pt device---------------------------*/
 /*irq exist? set this configuration.*/

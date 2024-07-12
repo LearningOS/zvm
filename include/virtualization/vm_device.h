@@ -38,6 +38,40 @@
 typedef void (*virt_device_irq_callback_user_data_set_t)(const struct device *dev,
                                     void *cb, void *user_data);
 
+struct virt_dev {
+    /* name of virtual device */
+	char name[VIRT_DEV_NAME_LENGTH];
+
+    /* Is this dev pass-through device? */
+    bool dev_pt_flag;
+    /* Is this dev virtio device?*/
+    bool shareable;
+
+    uint32_t hirq;
+    uint32_t virq;
+
+    uint32_t vm_vdev_paddr;
+    uint32_t vm_vdev_vaddr;
+	uint32_t vm_vdev_size;
+
+	struct _dnode vdev_node;
+	struct vm *vm;
+
+    /**
+     * Device private data may be usefull,
+     * 1. For full virtual device, it store the emulated device's driver,
+     * for example: virt_device instance.
+     * 2. For passthrough device, it store the hardware instance data.
+    */
+    const void *priv_data;
+
+    /**
+     * Binding to full virtual device driver.
+    */
+    void *priv_vdev;
+};
+typedef struct virt_dev virt_dev_t;
+
 /**
  * @brief Get private date for vm.
 */
@@ -116,40 +150,6 @@ struct virtual_device_instance {
 /* The overall virtual devices instances. */
 extern const struct virtual_device_instance __virtual_device_instances_start[];
 extern const struct virtual_device_instance __virtual_device_instances_end[];
-
-struct virt_dev {
-    /* name of virtual device */
-	char name[VIRT_DEV_NAME_LENGTH];
-
-    /* Is this dev pass-through device? */
-    bool dev_pt_flag;
-    /* Is this dev virtio device?*/
-    bool shareable;
-
-    uint32_t hirq;
-    uint32_t virq;
-
-    uint32_t vm_vdev_paddr;
-    uint32_t vm_vdev_vaddr;
-	uint32_t vm_vdev_size;
-
-	struct _dnode vdev_node;
-	struct vm *vm;
-
-    /**
-     * Device private data may be usefull,
-     * 1. For full virtual device, it store the emulated device's driver,
-     * for example: virt_device instance.
-     * 2. For passthrough device, it store the hardware instance data.
-    */
-    const void *priv_data;
-
-    /**
-     * Binding to full virtual device driver.
-    */
-    void *priv_vdev;
-};
-typedef struct virt_dev virt_dev_t;
 
 /**
  * @brief Save the overall idle dev list info.

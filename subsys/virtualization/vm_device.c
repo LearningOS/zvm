@@ -47,7 +47,8 @@ static int vm_vdev_mem_add(struct vm *vm, struct virt_dev *vdev)
         attrs = MT_VM_DEVICE_MEM | MT_S2_ACCESS_OFF;
     }
     if(strcmp(vdev->name, "VM_SHMEM")==0){
-        attrs = MT_VM_DEVICE_MEM | MT_S2_ACCESS_OFF;
+        // attrs = MT_VM_DEVICE_MEM | MT_S2_ACCESS_OFF;
+        attrs = MT_VM_DEVICE_MEM;
     }
 
     return vm_vdev_mem_create(vm->vmem_domain, vdev->vm_vdev_paddr,
@@ -60,7 +61,6 @@ struct virt_dev *vm_virt_dev_add_no_memmap(struct vm *vm, const char *dev_name, 
                     uint32_t dev_size, uint32_t dev_hirq, uint32_t dev_virq)
 {
     uint16_t name_len;
-    int ret;
     struct virt_dev *vm_dev;
 
     vm_dev = (struct virt_dev *)k_malloc(sizeof(struct virt_dev));
@@ -147,7 +147,6 @@ int vdev_mmio_abort(arch_commom_regs_t *regs, int write, uint64_t addr,
 
     SYS_DLIST_FOR_EACH_NODE_SAFE(&vm->vdev_list, d_node, ds_node){
         vdev = CONTAINER_OF(d_node, struct virt_dev, vdev_node);
-        // printk("vdevname:%s\n", vdev->name);
         vdevice_instance = (struct virtual_device_instance *)vdev->priv_data;
         /*shareable device, which is used for virtio mmio. */
         if (vdev->shareable) {
@@ -155,10 +154,10 @@ int vdev_mmio_abort(arch_commom_regs_t *regs, int write, uint64_t addr,
                 dev = (const struct device* const)vdev->priv_data;
 				if (write) {
 					return ((struct virtio_mmio_driver_api *)((struct virt_device_api \
-                    *)dev->api)->device_driver_api)->write(vdev, addr - vdev->vm_vdev_vaddr, 0, (uint64_t)*reg_value, size);
+                    *)dev->api)->device_driver_api)->write(vdev, addr - vdev->vm_vdev_vaddr, 0, (uint32_t)*reg_value, size);
 				} else {
 					return ((struct virtio_mmio_driver_api *)((struct virt_device_api \
-                    *)dev->api)->device_driver_api)->read(vdev, addr - vdev->vm_vdev_vaddr, (uint64_t *)reg_value, size);
+                    *)dev->api)->device_driver_api)->read(vdev, addr - vdev->vm_vdev_vaddr, (uint32_t *)reg_value, size);
 				}
 			}
 		}else if(vdevice_instance != NULL){
@@ -169,14 +168,15 @@ int vdev_mmio_abort(arch_commom_regs_t *regs, int write, uint64_t addr,
 
                 //     if (write) {
                 //         printk("zephyr YESOK!\n");
-                //         return ((const struct virt_device_api * \
+                //         return ((const struct virt_device_api * 
                 //             const)(vdevice_instance->api))->virt_device_write(vdev, addr, reg_value);
                 //     }else{
-                //         return ((const struct virt_device_api * \
+                //         return ((const struct virt_device_api * 
                 //             const)(vdevice_instance->api))->virt_device_read(vdev, addr, reg_value);
                 //     }
                 // }
                 // else
+                // /ZVM_LOG_WARN("wzj shared mem, addr : 0x%llx, vdev->vm_vdev_paddr : 0x%llx  \n", addr, vdev->vm_vdev_paddr);
                 if ((addr >= vdev->vm_vdev_paddr) && (addr < vdev->vm_vdev_paddr + vdev->vm_vdev_size)) {
                     if (write) {
                         return ((const struct virt_device_api * \
@@ -231,7 +231,6 @@ static struct device_chosen vm_device_chosen;
 
 int handle_vm_device_emulate(struct vm *vm, uint64_t pa_addr)
 {
-    int ret;
     struct virt_dev *vm_dev, *chosen_dev = NULL;
     struct zvm_dev_lists *vdev_list;
     struct  _dnode *d_node, *ds_node;
@@ -252,12 +251,12 @@ int handle_vm_device_emulate(struct vm *vm, uint64_t pa_addr)
     SYS_DLIST_FOR_EACH_NODE_SAFE(&vdev_list->dev_idle_list, d_node, ds_node) {
         vm_dev = CONTAINER_OF(d_node, struct virt_dev, vdev_node);
         /* Match the memory address ? */
-        if(pa_addr >= vm_dev->vm_vdev_paddr && pa_addr < (vm_dev->vm_vdev_paddr+vm_dev->vm_vdev_size)){
+        if(pa_addr >= vm_dev->vm_vdev_vaddr && pa_addr < (vm_dev->vm_vdev_vaddr+vm_dev->vm_vdev_size)){
             vm_device_chosen.chosen_flag = true;
 
             chosen_dev = vm_virt_dev_add(vm, vm_dev->name, vm_dev->dev_pt_flag, vm_dev->shareable,
-                            vm_dev->vm_vdev_paddr, vm_dev->vm_vdev_paddr,
-                            vm_dev->vm_vdev_size, vm_dev->hirq, vm_dev->hirq);
+                            vm_dev->vm_vdev_paddr, vm_dev->vm_vdev_vaddr,
+                            vm_dev->vm_vdev_size, vm_dev->hirq, vm_dev->virq);
             if(!chosen_dev){
                 ZVM_LOG_WARN("there are no idle device %s for vm!", vm_dev->name);
                 vm_device_chosen.chosen_flag = false;
@@ -375,11 +374,11 @@ int vm_device_init(struct vm *vm)
     int ret, i;
 
     sys_dlist_init(&vm->vdev_list);
-    ret = vm_console_create(vm);
-	if (ret) {
-        ZVM_LOG_WARN("Init vm debug console error! \n");
-        return -EMMAO;
-    }
+    // ret = vm_console_create(vm);
+	// if (ret) {
+    //     ZVM_LOG_WARN("Init vm debug console error! \n");
+    //     return -EMMAO;
+    // }
 
     ret = vm_mem_create(vm);
 	if (ret) {

@@ -14,12 +14,14 @@
         ptdevice5 = "/soc/pass_through_device/i2c@fe5e0000";
         ptdevice6 = "/soc/pass_through_device/pwm@fe6f0000";
         ptdevice7 = "/soc/pass_through_device/i2c@fe5c0000";
-        linuxdebugger = "/soc/fiq-debugger";
+        ptdevice8 = "/soc/pass_through_device/linuxdev@103000";
+        ptdevice9 = "/soc/pass_through_device/serial@fe6c0000";
+        linuxdebugger = "/soc/fiq-debugger";        
         vmvirtmem = "/soc/virtmem@bf000000";
 	};
 
 	chosen {
-		vm,console = &uart3;
+		vm,console = &uart9;
 	};
 
 
@@ -48,7 +50,19 @@
                 status = "reserved";
                 current-speed = <1500000>;
                 label = "UART3";
-            }; 
+            };
+
+            uart8: serial@fe6c0000 {
+                compatible = "rockchip,rk3568-uart", "ns16550";
+                reg = <0x0 0xfe6c0000 0x0 0x10000>;
+                interrupts = <GIC_SPI 124 IRQ_TYPE_EDGE IRQ_DEFAULT_PRIORITY>;
+                clocks = <&uartclk>;
+                clock-frequency = <12000000>;
+                reg-shift = <2>;
+                status = "reserved";
+                current-speed = <9600>;
+                label = "PTUART8";
+            };
 
             /* VM1's uart here! rk3568's port num is uart9 */
             uart9: serial@fe660000 {
@@ -61,7 +75,7 @@
                 status = "reserved";
                 current-speed = <1500000>;
                 label = "UART9";
-            }; 
+            };
 
             gpio3: gpio@fe760000 {
                 compatible = "rockchip,rk3568-gpio";
@@ -109,6 +123,14 @@
                 reg = <0x0 0xfe6f0010 0x0 0x10>;
                 #pwm-cells = <3>;
                 status = "okay";
+            };
+
+            linuxdev: linuxdev@103000 {
+                compatible = "rockchip,rk3399-i2c";
+                reg = <0x0 0x103000 0x0 0x1000>;
+                interrupts = <GIC_SPI 150 IRQ_TYPE_EDGE IRQ_DEFAULT_PRIORITY>;
+                status = "okay";
+                label = "LINUXDEV";
             };
 
         };

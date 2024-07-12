@@ -15,6 +15,7 @@
 #include <virtualization/os/os_zephyr.h>
 #include <virtualization/os/os_linux.h>
 #include <virtualization/vm.h>
+#include <virtualization/vm_console.h>
 #include <virtualization/vm_device.h>
 #include "ext_lib/parse_dtb.h"
 
@@ -206,17 +207,18 @@ static int zvm_init_idle_device_1(const struct device *dev, struct virt_dev *vde
     vm_dev->name[name_len] = '\0';
 
     vm_dev->vm_vdev_paddr = ((struct virt_device_config *)dev->config)->reg_base;
-    printk("vm_dev_paddr:0x%x\n", vm_dev->vm_vdev_paddr);
-    vm_dev->vm_vdev_vaddr = VM_DEVICE_INVALID_BASE;
     vm_dev->vm_vdev_size = ((struct virt_device_config *)dev->config)->reg_size;
-    printk("vm_dev_size:0x%x\n", vm_dev->vm_vdev_size);
-    // if(vm_dev->vm_vdev_paddr == 0xf9000000) vm_dev->hirq = 0x29;
-    // else 
     vm_dev->hirq = ((struct virt_device_config *)dev->config)->hirq_num;
-    printk("vm_dev_hirq:0x%x\n", vm_dev->hirq);
-    vm_dev->virq = VM_DEVICE_INVALID_VIRQ;
-    vm_dev->vm = NULL;
 
+    if(!strncmp(VM_DEFAULT_CONSOLE_NAME, vm_dev->name, VM_DEFAULT_CONSOLE_NAME_LEN)) {
+        vm_dev->vm_vdev_vaddr = VM_DEBUG_CONSOLE_BASE;
+        vm_dev->virq = VM_DEBUG_CONSOLE_IRQ;
+    } else {
+        vm_dev->vm_vdev_vaddr = vm_dev->vm_vdev_paddr;
+        vm_dev->virq = vm_dev->hirq;
+    }   
+
+    vm_dev->vm = NULL;
     vm_dev->priv_data = (void *)dev;
 
     printk("Init idle device %s successful! \n", vm_dev->name);
@@ -272,7 +274,6 @@ static int zvm_init_idle_device_2(char *name, uint32_t addr_base,
  */
 static int zvm_devices_list_init(void)
 {
-    int i;
     struct virt_dev *vm_dev;
     const struct device *dev;
 
