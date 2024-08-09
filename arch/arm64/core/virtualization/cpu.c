@@ -19,13 +19,14 @@
 #include <virtualization/vm_cpu.h>
 #include <virtualization/vdev/vgic_v3.h>
 #include <virtualization/os/os_linux.h>
+#include <virtualization/arm/vtimer.h>
 
 LOG_MODULE_DECLARE(ZVM_MODULE_NAME);
 
 /**
  * @brief vcpu_sysreg_loads_vhe - Load guest system registers to the physical CPU.
  */
-static void vcpu_sysreg_load(struct vcpu *vcpu)
+void vcpu_sysreg_load(struct vcpu *vcpu)
 {
     struct zvm_vcpu_context *g_context = &vcpu->arch->ctxt;
 
@@ -60,7 +61,7 @@ static void vcpu_sysreg_load(struct vcpu *vcpu)
 /**
  * @brief store system register to vcpu struct for keeping the VM state.
  */
-static void vcpu_sysreg_save(struct vcpu *vcpu)
+void vcpu_sysreg_save(struct vcpu *vcpu)
 {
     struct zvm_vcpu_context *g_context = &vcpu->arch->ctxt;
 
@@ -128,7 +129,6 @@ void switch_to_guest_sysreg(struct vcpu *vcpu)
     reg_val = ((struct gicv3_vcpuif_ctxt *)vcpu->arch->virq_data)->icc_ctlr_el1;
     reg_val &= ~(0x02);
     write_sysreg(reg_val, ICC_CTLR_EL1);
-
 }
 
 void switch_to_host_sysreg(struct vcpu *vcpu)
@@ -319,7 +319,7 @@ static void arch_vcpu_common_regs_init(struct vcpu *vcpu)
     struct zvm_vcpu_context *ctxt;
 
     ctxt = &vcpu->arch->ctxt;
-    memset(&ctxt->regs, 0, sizeof(struct arch_commom_regs));
+    memset(&ctxt->regs, 0, sizeof(struct zvm_vcpu_context));
 
     ctxt->regs.pc = vcpu->vm->os->code_entry_point;
     ctxt->regs.pstate = (SPSR_MODE_EL1H | DAIF_DBG_BIT | DAIF_ABT_BIT |
@@ -357,11 +357,6 @@ int arch_vcpu_init(struct vcpu *vcpu)
     int ret = 0;
     struct vcpu_arch *vcpu_arch = vcpu->arch;
     struct vm_arch *vm_arch = vcpu->vm->arch;
-    k_spinlock_key_t key;
-
-    key = k_spin_lock(&vcpu->vm->vm_vcpu_id.vcpu_id_lock);
-    vcpu->vcpu_id = vcpu->vm->vm_vcpu_id.totle_vcpu_id++;
-    k_spin_unlock(&vcpu->vm->vm_vcpu_id.vcpu_id_lock, key);
 
     vcpu->cpu = _current_cpu->id;
 
@@ -424,4 +419,12 @@ int zvm_arch_init(void *op)
         return ret;
     }
     return ret;
+}
+
+void arch_vcpu_destory(struct vcpu *vcpu)
+{
+    if(vcpu->arch->vtimer_context)
+        k_free(vcpu->arch->vtimer_context);
+    if(vcpu->arch->virq_data)
+        k_free(vcpu->arch->virq_data);
 }

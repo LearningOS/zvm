@@ -14,12 +14,13 @@
 #include <virtualization/arm/cpu.h>
 #include <virtualization/arm/vtimer.h>
 #include <virtualization/vdev/vgic_v3.h>
+#include <virtualization/vdev/psci/vpsci.h>
 
 LOG_MODULE_DECLARE(ZVM_MODULE_NAME);
 
 static uint64_t wzr_reg = 0;
 
-static inline uint64_t* find_index_reg(uint16_t index, arch_commom_regs_t *regs)
+uint64_t* find_index_reg(uint16_t index, arch_commom_regs_t *regs)
 {
     uint64_t *value;
 
@@ -186,7 +187,7 @@ static int cpu_il_exe_sync(arch_commom_regs_t *arch_ctxt, uint64_t esr_elx)
 
 static struct k_spinlock shell_vmops_lock_hvc;
 
-static int cpu_hvc64_sync(arch_commom_regs_t *arch_ctxt, uint64_t esr_elx)
+static int cpu_hvc64_sync(struct vcpu *vcpu, arch_commom_regs_t *arch_ctxt, uint64_t esr_elx)
 {
     k_spinlock_key_t key;
     key = k_spin_lock(&shell_vmops_lock_hvc);
@@ -206,6 +207,9 @@ static int cpu_hvc64_sync(arch_commom_regs_t *arch_ctxt, uint64_t esr_elx)
 
     switch (code)
     {
+    case 0: // psci hvc #0
+        ret = do_psci_call(vcpu, arch_ctxt);
+        break;
     case 1:
         /* create a zephyr vm */
         ret = zvm_new_guest(3, args0);
@@ -222,8 +226,8 @@ static int cpu_hvc64_sync(arch_commom_regs_t *arch_ctxt, uint64_t esr_elx)
         break;
     case 4:
         /* stop the zephyr */
-        ZVM_LOG_WARN("CAN NOT DELETE NOW! \n ");  
-        break;   
+        ZVM_LOG_WARN("CAN NOT DELETE NOW! \n ");
+        break;
     default:
         ZVM_LOG_WARN("UNKNOWN CODE\n ");
         break;
@@ -232,7 +236,7 @@ static int cpu_hvc64_sync(arch_commom_regs_t *arch_ctxt, uint64_t esr_elx)
 #ifdef CONFIG_ZVM_TIME_MEASURE
     vm_irq_timing_print();
 #endif
-    /**The hvc instruction defaults to adding +0x4 to the PC value, 
+    /**The hvc instruction defaults to adding +0x4 to the PC value,
      * but zvm has already performed +0x4 during processing, causing
      *  a skip of the next assembly instruction. Here, -0x4 is used
      *  to fix this bug.
@@ -403,7 +407,7 @@ int arch_vm_trap_sync(struct vcpu *vcpu)
             goto handler_failed;
             break;
         case 0b010110: /* 0x16: "HVC instruction execution in AArch64 state" */
-            err = cpu_hvc64_sync(arch_ctxt, esr_elx);
+            err = cpu_hvc64_sync(vcpu, arch_ctxt, esr_elx);
             break;
         case 0b011000: /* 0x18: "Trapped MSR, MRS or System instruction execution in
                 AArch64 state */
