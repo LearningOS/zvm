@@ -6,6 +6,7 @@
  */
 
 #include <kernel.h>
+#include <zephyr.h>
 #include <arch/cpu.h>
 #include <init.h>
 #include <device.h>
@@ -21,11 +22,20 @@
 
 LOG_MODULE_DECLARE(ZVM_MODULE_NAME);
 
+#define SHMEM_ADDR DT_REG_ADDR(DT_ALIAS(vmvirtmem))
+#define SHMEM_SIZE DT_REG_SIZE(DT_ALIAS(vmvirtmem))
+#define SHMEM_VIRQ DT_IRQN(DT_ALIAS(vmvirtmem))
+
 #define DEV_CFG(dev) ((const struct virt_device_config *const)(dev)->config)
 #define DEV_DATA(dev) ((struct virt_device_data *)(dev)->data)
 
-#define ZEPHYR_SHMEM_ADDR 0x20000000
-#define LINUX_SHMEM_ADDR 0x80000000
+
+typedef struct shared_memory {
+    int sender;
+    int receiver;
+    int length;
+    char *shm_value;
+} SHMEM;
 
 static struct virtual_device_instance *mem_instance;
 
@@ -38,7 +48,7 @@ static int vm_virt_mem_init(const struct device *dev, struct vm *vm, struct virt
 	struct mem_vdevice *mem;
 	struct zvm_dev_lists* vdev_list;
 	struct  _dnode *d_node, *ds_node;
-    struct virt_dev *vm_dev;
+    struct virt_dev *vm_dev, *chosen_dev = NULL;
 	char *dev_name = "VM_SHMEM";
 	mem = (struct mem_vdevice *)k_malloc(sizeof(struct mem_vdevice));
     if (!mem) {
@@ -53,6 +63,7 @@ static int vm_virt_mem_init(const struct device *dev, struct vm *vm, struct virt
 		ZVM_LOG_ERR("Allocate memory for mem_instance error \n");
         return -ENODEV;
 	}
+
 	mem_instance->data = DEV_DATA(dev);
 	mem_instance->cfg = DEV_CFG(dev);
 	mem_instance->api = dev->api;
@@ -70,25 +81,19 @@ static int vm_virt_mem_init(const struct device *dev, struct vm *vm, struct virt
         }
     }
 
-	if(chosen_flag)
-	{
+	if (chosen_flag) {
 		vdev = vm_virt_dev_add(vm, dev->name, false, false,
 								DT_REG_ADDR(DT_ALIAS(vmvirtmem)),
 								DT_REG_ADDR(DT_ALIAS(vmvirtmem)),
 								vm_dev->vm_vdev_size,
-								VM_DEVICE_INVALID_VIRQ, VM_DEVICE_INVALID_VIRQ);
-		if(!vdev){
+								VM_DEVICE_INVALID_VIRQ, SHMEM_VIRQ);
+		if (!vdev) {
 			ZVM_LOG_WARN("Init virt virt_mem device error\n");
         	return -ENODEV;
 		}
 		vdev->priv_data = mem_instance;
 		vdev->priv_vdev = dev;
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                       ;
-		if(vm->os->type == 1){
-			sys_dlist_remove(&vdev->vdev_node);
-			sys_dlist_append(&vdev_list->dev_used_list, &vdev->vdev_node);
-		}
-
+        vm_device_irq_init(vm, vdev);
 		ZVM_LOG_INFO("** Add %s device to vm successful. \n", dev->name);
 
 		return 0;
@@ -101,12 +106,7 @@ static int vm_virt_mem_init(const struct device *dev, struct vm *vm, struct virt
 */
 int memory_read(struct virt_dev *vdev, uint64_t addr, uint64_t *value)
 {
-	uint64_t read_value;
-
-	read_value = sys_read64(vdev->vm_vdev_paddr);
-	ZVM_LOG_INFO("vm_vdev_paddr: 0x%x, read_value: 0x%llx\n", vdev->vm_vdev_paddr, read_value);
-	*(uint64_t *)value = read_value;
-	return read_value;
+	return 0;
 }
 
 /**
@@ -114,11 +114,6 @@ int memory_read(struct virt_dev *vdev, uint64_t addr, uint64_t *value)
 */
 int memory_write(struct virt_dev *vdev, uint64_t addr, uint64_t *value)
 {
-	uint64_t value_w = *(uint64_t *)value;
-
-	ZVM_LOG_INFO("vm_vdev_paddr: 0x%x, value: 0x%llx\n", vdev->vm_vdev_paddr, value_w);
-	sys_write64(value_w, vdev->vm_vdev_paddr);
-
 	return 0;
 }
 
@@ -134,7 +129,7 @@ static int mem_init(const struct device *dev)
 	return 0;
 }
 
-int vm_shmem_create(struct vm *vm)
+int vm_mem_create(struct vm *vm)
 {
 	int ret = 0;
 	const struct device *dev = DEVICE_DT_GET(DT_ALIAS(vmvirtmem));
