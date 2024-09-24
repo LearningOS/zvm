@@ -3,8 +3,8 @@
 OPS=$1
 PLAT=$2
 
-ops_array=("build" "debugserver")
-plat_array=("qemu_cortex_max_smp" "fvp_cortex_a55x4_a75x2_smp" "roc_rk3568_pc_smp")
+ops_array=("build" "debug")
+plat_array=("qemu" "fvp_cortex_a55x4_a75x2_smp" "roc_rk3568_pc_smp")
 
 ops_found=false
 for i in "${ops_array[@]}"
@@ -66,7 +66,7 @@ elif [ "$OPS" = "${ops_array[1]}" ]; then
         -device loader,file=$(pwd)/zvm_config/qemu_platform/hub/zephyr.bin,addr=0xc8000000,force-raw=on \
         -device loader,file=$(pwd)/zvm_config/qemu_platform/hub/Image,addr=0xf0000000,force-raw=on \
         -device loader,file=$(pwd)/zvm_config/qemu_platform/hub/Image,addr=0xd8000000,force-raw=on \
-        -device loader,file=$(pwd)/zvm_config/qemu_platform/hub/linux-qemu-virt.dtb,addr=0xd0000000 \
+        -device loader,file=$(pwd)/zvm_config/qemu_platform/hub/linux-qemu-virtio.dtb,addr=0xd0000000 \
         -kernel $(pwd)/build/zephyr/zvm_host.elf
 ### using gdb to connect it:
 # gdb-multiarch -q -ex 'file ./build/zephyr/zvm_host.elf' -ex 'target remote localhost:1234'

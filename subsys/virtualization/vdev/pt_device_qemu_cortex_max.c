@@ -88,6 +88,43 @@ static const struct virt_device_api virt_ptdevice_api = {
 /*-----------------------------------------------------------------------*/
 
 /*---------------------Date for each pt device---------------------------*/
+
+// static void ptdevice_irq_config_func_3(const struct device *dev)
+// {
+// 	IRQ_CONNECT(DT_IRQN(DT_ALIAS(ptdevice3)),
+// 		    DT_IRQ(DT_ALIAS(ptdevice3), priority),
+// 		    pass_through_device_isr,
+// 		    DEVICE_DT_GET(DT_ALIAS(ptdevice3)),
+// 		    0);
+// 	irq_enable(DT_IRQN(DT_ALIAS(ptdevice3)));
+// }
+/*irq exist? if not, set function NULL.*/
+static struct pass_through_device_config ptdevice_cfg_port_3 = {
+	.irq_config_func = NULL,
+	.ptdev_spec_init_func = NULL,
+	.ptdev_spec_irq_func = NULL,
+};
+
+static struct virt_device_config virt_ptdevice_cfg_3 = {
+	.reg_base = DT_REG_ADDR(DT_ALIAS(ptdevice3)),
+	.reg_size = DT_REG_SIZE(DT_ALIAS(ptdevice3)),
+	.hirq_num = 0,
+	.device_config = &ptdevice_cfg_port_3,
+};
+
+static struct virt_device_data virt_ptdevice_data_port_3 = {
+	.device_data = NULL,
+};
+
+DEVICE_DT_DEFINE(DT_ALIAS(ptdevice3),
+            &pass_through_device_init,
+            NULL, &virt_ptdevice_data_port_3, &virt_ptdevice_cfg_3,
+			POST_KERNEL,
+            CONFIG_SERIAL_INIT_PRIORITY,
+            &virt_ptdevice_api);
+/*------------------------cut line---------------------------------------*/
+
+/*---------------------Date for each pt device---------------------------*/
 /*irq exist? set this configuration.*/
 static void ptdevice_irq_config_func_2(const struct device *dev)
 {
@@ -111,6 +148,7 @@ static struct virt_device_config virt_ptdevice_cfg_2 = {
 	.hirq_num = DT_IRQN(DT_ALIAS(ptdevice2)),
 	.device_config = &ptdevice_cfg_port_2,
 };
+
 
 static struct virt_device_data virt_ptdevice_data_port_2 = {
 	.device_data = NULL,
