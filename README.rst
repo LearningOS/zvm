@@ -34,7 +34,6 @@ ZVM支持的虚拟机操作系统列表如下, 包括：
 - Zephyr RTOS
 - openEuler Embedded
 - Debian
-- xxx
 
 
 底层硬件平台
@@ -44,7 +43,6 @@ ZVM 支持的平台如下, 包括多核的ARMv8平台：
 - QEMU ARM64 virt (qemu-max)
 - RK3568 SoC (roc_rk3568_pc/ok3568/lubancat2)
 - ARM Fixed platform (cortex-a55x4)
-- xxx
 
 
 
