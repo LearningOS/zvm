@@ -15,7 +15,6 @@
         ptdevice6 = "/soc/pass_through_device/linuxdev@103000";
         ptdevice7 = "/soc/pass_through_device/serial@fe6c0000";
         ptdevice8 = "/soc/pass_through_device/model@90000000";
-        ptdevice9 = "/soc/pass_through_device/dwmmc@fe2b0000";
         linuxdebugger = "/soc/fiq-debugger";
         vmvirtmem = "/soc/virtmem@bf000000";
         vmshmemrw = "/soc/shmem_rw@bd000000";
