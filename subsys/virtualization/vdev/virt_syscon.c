@@ -16,11 +16,23 @@
 #include <virtualization/zvm.h>
 #include <virtualization/vm_device.h>
 #include <virtualization/vdev/virt_syscon.h>
-
+#include <drivers/pinctrl/rk3568_reg_map.h>
 
 LOG_MODULE_DECLARE(ZVM_MODULE_NAME);
 
 #define VIRT_SYSCON_NAME			vm_syscon
+#define SYSCON_REG(offset) (SYSGRF_BASE + (offset))
+
+// Zephyr syscon space
+uint32_t zephyr_syscon_space[20] = {
+	SYSCON_REG(GRF_GPIO3B_IOMUX_L_OFFSET),
+    SYSCON_REG(GRF_GPIO3B_IOMUX_L_OFFSET),
+    SYSCON_REG(GRF_GPIO3B_P_OFFSET),
+    SYSCON_REG(GRF_GPIO3B_IE_OFFSET),
+    SYSCON_REG(GRF_GPIO3B_DS_0_OFFSET),
+    SYSCON_REG(GRF_GPIO3B_DS_1_OFFSET),
+    SYSCON_REG(GRF_GPIO3B_DS_2_OFFSET)
+};
 
 struct virt_syscon_list overall_syscons;
 
@@ -29,6 +41,14 @@ static const struct virtual_device_instance *syscon_virtual_device_instance;
 
 #define DEV_DATA(dev) \
 	((struct virt_device_data *)(dev)->data)
+
+static uint32_t fake_write_addr = 0;
+static uint32_t fake_write_value = 0;
+// zephyr访问过的寄存器列表
+static uint32_t zephyr_reg_addr[100];
+static uint8_t  list_num=0;
+
+// static sys_dlist_t syscon_reg_list = SYS_DLIST_STATIC_INIT(&syscon_reg_list);
 
 int z_info_syscon(const char *name, uint32_t addr_base,
                               uint32_t addr_size, void *priv)
@@ -80,29 +100,55 @@ static int virt_syscon_init(const struct device *dev)
 	return 0;
 }
 
-
-static int syscon_vdev_mem_read(struct virt_dev *vdev, uint64_t addr, uint64_t *value, uint16_t size)
+int syscon_vdev_mem_read(struct virt_dev *vdev, uint64_t addr, uint64_t *value)
 {
+	if(addr == fake_write_addr){
+		*(uint32_t *)value = fake_write_value;
+		printk("####fake happen");
+		return 0;
+	}
 	uint32_t read_value;
 	read_value = sys_read32(addr);
 	*(uint32_t *)value = read_value;
 
-	printk("Syscon-%s Read:addr is %llx, value is %x\n", vdev->name, addr, read_value);
+	// printk("Syscon-%s Read:addr is %llx, value is %x\n", vdev->name, addr, read_value);
 
 	return 0;
 }
 
-static int syscon_vdev_mem_write(struct virt_dev *vdev, uint64_t addr, uint64_t *value, uint16_t size)
+static void fake_write(uint64_t addr,uint64_t value){
+	fake_write_addr = addr;
+	fake_write_value = value;
+	printk("^^Invalid addr =%x,value=%x\n",addr,value);
+	return;
+}
+
+int syscon_vdev_mem_write(struct virt_dev *vdev, uint64_t addr, uint64_t *value)
 {
 	uint32_t be_write_value, write_value, af_write_value;
+	uint16_t vid;
+	// identify zephyr or linux vm
+	vid = vdev->vm->vmid;
 
-	write_value = *(uint32_t *)value;
-	be_write_value = sys_read32(addr);
-	sys_write32(write_value, addr);
-	af_write_value = sys_read32(addr);
-
-	printk("Syscon-%s Write:addr is %llx, be_value is %x, ne_value is %x, af_value is %x\n",
-			 vdev->name, addr, be_write_value, write_value, af_write_value);
+	if(vid == 0){
+		// zephyr
+		write_value = *(uint32_t *)value;
+		be_write_value = sys_read32(addr);
+		sys_write32(write_value, addr);
+		af_write_value = sys_read32(addr);
+	}else if(vid == 1){
+		// linux
+		for(int i=0;i<ARRAY_SIZE(zephyr_syscon_space);i++){
+			if(addr == zephyr_syscon_space[i]){
+				fake_write(addr,value);
+				return 0;
+			}
+		}
+		write_value = *(uint32_t *)value;
+		be_write_value = sys_read32(addr);
+		sys_write32(write_value, addr);
+		af_write_value = sys_read32(addr);
+	}
 
 	return 0;
 }
