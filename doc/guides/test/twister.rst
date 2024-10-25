@@ -173,13 +173,13 @@ testsuite and has to follow basic rules:
 
 #. Each test identifier shall start with a section followed by a subsection
    separated by a dot. For example, a test that covers semaphores in the kernel
-   shall start with ``kernel.sempahore``.
+   shall start with ``kernel.semaphore``.
 
 #. All test identifiers within a testcase.yaml file need to be unique. For
    example a testcase.yaml file covering semaphores in the kernel can have:
 
    * ``kernel.semaphore``: For general semaphore tests
-   * ``kernel.semaphore.stress``: Stress testng semaphores in the kernel.
+   * ``kernel.semaphore.stress``: Stress testing semaphores in the kernel.
 
 #. Depending on the nature of the test, an identifier can consist of at least
    two sections:
