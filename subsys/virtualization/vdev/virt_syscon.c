@@ -16,11 +16,33 @@
 #include <virtualization/zvm.h>
 #include <virtualization/vm_device.h>
 #include <virtualization/vdev/virt_syscon.h>
-
+#include <drivers/pinctrl/rk3568_reg_map.h>
 
 LOG_MODULE_DECLARE(ZVM_MODULE_NAME);
 
 #define VIRT_SYSCON_NAME			vm_syscon
+#define SYSCON_REG(offset) (SYSGRF_BASE + (offset))
+
+/* Zephyr syscon space */
+uint32_t zephyr_syscon_space[20] = {
+	SYSCON_REG(GRF_GPIO3B_IOMUX_L_OFFSET),
+    SYSCON_REG(GRF_GPIO3B_IOMUX_L_OFFSET),
+    SYSCON_REG(GRF_GPIO3B_P_OFFSET),
+    SYSCON_REG(GRF_GPIO3B_IE_OFFSET),
+    SYSCON_REG(GRF_GPIO3B_DS_0_OFFSET),
+    SYSCON_REG(GRF_GPIO3B_DS_1_OFFSET),
+    SYSCON_REG(GRF_GPIO3B_DS_2_OFFSET)
+};
+
+/**
+ * @brief Defines an enum type to represent different virtual machine types.
+ */
+enum vm_type {
+    VM_TYPE_UNKNOWN = 0,
+    VM_TYPE_ZEPHYR,
+    VM_TYPE_LINUX,
+    /* More virtual machine types can be added in the future */
+};
 
 struct virt_syscon_list overall_syscons;
 
@@ -29,6 +51,28 @@ static const struct virtual_device_instance *syscon_virtual_device_instance;
 
 #define DEV_DATA(dev) \
 	((struct virt_device_data *)(dev)->data)
+
+static uint32_t fake_write_addr = 0;
+static uint32_t fake_write_value = 0;
+
+/**
+ * @brief Returns the corresponding enum value based on the virtual machine name.
+ *
+ * @param vm_name A string representing the name of the virtual machine.
+ *
+ * @return The enum value of the virtual machine type. Returns VM_TYPE_UNKNOWN if
+ *         the name does not match any known virtual machine type.
+ */
+static enum vm_type get_vm_type(const char *vm_name)
+{
+    if (strcmp(vm_name, "zephyr_os-0") == 0) {
+        return VM_TYPE_ZEPHYR;
+    } else if (strcmp(vm_name, "linux_os-1") == 0) {
+        return VM_TYPE_LINUX;
+    } else {
+        return VM_TYPE_UNKNOWN;
+    }
+}
 
 int z_info_syscon(const char *name, uint32_t addr_base,
                               uint32_t addr_size, void *priv)
@@ -80,29 +124,62 @@ static int virt_syscon_init(const struct device *dev)
 	return 0;
 }
 
-
-static int syscon_vdev_mem_read(struct virt_dev *vdev, uint64_t addr, uint64_t *value, uint16_t size)
+int syscon_vdev_mem_read(struct virt_dev *vdev, uint64_t addr, uint64_t *value)
 {
+	if(addr == fake_write_addr){
+		*(uint32_t *)value = fake_write_value;
+		return 0;
+	}
 	uint32_t read_value;
 	read_value = sys_read32(addr);
 	*(uint32_t *)value = read_value;
 
-	printk("Syscon-%s Read:addr is %llx, value is %x\n", vdev->name, addr, read_value);
-
 	return 0;
 }
 
-static int syscon_vdev_mem_write(struct virt_dev *vdev, uint64_t addr, uint64_t *value, uint16_t size)
+static void fake_write(uint64_t addr,uint64_t value)
+{
+	fake_write_addr = addr;
+	fake_write_value = value;
+	printk("###Invalid addr=%x,value=%x\n",addr,value);
+
+	return;
+}
+
+int syscon_vdev_mem_write(struct virt_dev *vdev, uint64_t addr, uint64_t *value)
 {
 	uint32_t be_write_value, write_value, af_write_value;
+	enum vm_type vm_type_id;
 
-	write_value = *(uint32_t *)value;
-	be_write_value = sys_read32(addr);
-	sys_write32(write_value, addr);
-	af_write_value = sys_read32(addr);
+	/* Get the virtual machine type */
+	vm_type_id = get_vm_type(vdev->vm->vm_name);
 
-	printk("Syscon-%s Write:addr is %llx, be_value is %x, ne_value is %x, af_value is %x\n",
-			 vdev->name, addr, be_write_value, write_value, af_write_value);
+	/* Switch to handle different types of virtual machines */
+    switch (vm_type_id) {
+        case VM_TYPE_ZEPHYR:
+            write_value = *(uint32_t *)value;
+            be_write_value = sys_read32(addr);
+            sys_write32(write_value, addr);
+            af_write_value = sys_read32(addr);
+            break;
+
+        case VM_TYPE_LINUX:
+            for (int i = 0; i < ARRAY_SIZE(zephyr_syscon_space); i++) {
+                if (addr == zephyr_syscon_space[i]) {
+                    fake_write(addr, value);
+                    return 0;
+                }
+            }
+            write_value = *(uint32_t *)value;
+            be_write_value = sys_read32(addr);
+            sys_write32(write_value, addr);
+            af_write_value = sys_read32(addr);
+            break;
+
+        default:
+            /* Handle unknown virtual machine type */
+            return -1;
+    }
 
 	return 0;
 }

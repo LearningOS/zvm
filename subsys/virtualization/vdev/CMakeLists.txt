@@ -37,7 +37,7 @@ zephyr_sources_ifdef(
 
 zephyr_sources_ifdef(
     CONFIG_VM_CLOCK_SYSTEM_CONTROLLER
-    virt_clock_syscon.c
+    virt_clock.c
 )
 
 zephyr_sources_ifdef(

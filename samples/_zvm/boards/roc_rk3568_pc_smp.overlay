@@ -51,7 +51,7 @@
                 reg-shift = <2>;
                 status = "reserved";
                 current-speed = <1500000>;
-                label = "UART3";
+                label = "PTUART3";
             };
 
             uart8: serial@fe6c0000 {
