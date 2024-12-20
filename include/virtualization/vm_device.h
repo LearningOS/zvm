@@ -259,4 +259,18 @@ void virt_device_irq_callback_data_set(int irq, int priority, void *user_data);
 
 int vm_device_init(struct vm *vm);
 
+static inline int os_device_allocation(char *os_name, char *vdev_name){
+
+    if(!strcmp(os_name, "zephyr_os")) {
+        if(strcmp(vdev_name, "UART3")) {
+            return 0;
+        }
+    } else if(!strcmp(os_name, "linux_os")) {
+        bool is_uart = strcmp(vdev_name, "UART2");
+        bool is_linuxdev = strcmp(vdev_name, "LINUXDEV");
+        return is_uart ^ is_linuxdev;
+    }
+    return 1;
+}
+
 #endif /* ZEPHYR_INCLUDE_ZVM_VM_DEVICE_H_ */

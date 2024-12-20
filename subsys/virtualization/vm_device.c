@@ -254,6 +254,7 @@ int handle_vm_device_emulate(struct vm *vm, uint64_t pa_addr)
     struct  _dnode *d_node, *ds_node;
     struct device *dev;
     k_spinlock_key_t key;
+
     key = k_spin_lock(&vm_device_chosen.lock);
 
     /* Check whether it is a pci bus device or pci device */
@@ -270,6 +271,12 @@ int handle_vm_device_emulate(struct vm *vm, uint64_t pa_addr)
         vm_dev = CONTAINER_OF(d_node, struct virt_dev, vdev_node);
         /* Match the memory address ? */
         if(pa_addr >= vm_dev->vm_vdev_vaddr && pa_addr < (vm_dev->vm_vdev_vaddr+vm_dev->vm_vdev_size)) {
+
+#if defined(CONFIG_SOC_RK3568)
+            if(!os_device_allocation(vm->os->name, vm_dev->name)) {
+                continue;
+            }
+#endif
             vm_device_chosen.chosen_flag = true;
 
             chosen_dev = vm_virt_dev_add(vm, vm_dev->name, vm_dev->dev_pt_flag, vm_dev->shareable,
