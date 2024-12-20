@@ -13,6 +13,8 @@ zephyr_library_sources(
   trap_handler.c
   switch.c
   cpu_irq.c
+  cache.S
+  tlb.S
 )
 
 
