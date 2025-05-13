@@ -96,7 +96,7 @@ Additional Resources
 .. _supported boards: https://docs.zephyrproject.org/latest/boards/index.html
 .. _Zephyr Documentation: https://docs.zephyrproject.org
 .. _Introduction to Zephyr: https://docs.zephyrproject.org/latest/introduction/index.html
-.. _Getting Started Guide: https://docs.zephyrproject.org/latest/develop/getting_started/index.html
+.. _Getting Started Guide: https://gitee.com/openeuler/zvm/tree/zvm_v37/zvm_doc/1_environment_configuration
 .. _Contribution Guide: https://docs.zephyrproject.org/latest/contribute/index.html
 .. _Source Code Repository: https://github.com/zephyrproject-rtos/zephyr
 .. _GitHub Issues: https://github.com/zephyrproject-rtos/zephyr/issues

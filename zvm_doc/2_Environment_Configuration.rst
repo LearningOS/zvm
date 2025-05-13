@@ -105,7 +105,7 @@ Zephyr-Based Virtual Machine 基于 ZephyrProject 代码库进行开发，构建
 
 .. code:: shell
 
-   cd zvm_workspace
+   cd ~/zvm_workspace
    git clone https://gitee.com/openeuler/zvm.git
 
 .. code:: shell
@@ -138,14 +138,15 @@ Zephyr-Based Virtual Machine 基于 ZephyrProject 代码库进行开发，构建
 
 
 
-`Prev<< 系统介绍 <https://gitee.com/openeuler/zvm/tree/zvm_v37>`_
+`Prev<< 系统介绍 <https://gitee.com/openeuler/zvm/blob/master/zvm_doc/1_System_Design.rst>`_
 
-`Next>> 在QEMU上运行ZVM <https://gitee.com/openeuler/zvm/tree/zvm_v37/zvm_doc/2_run_on_arm_qemu.rst>`_
+`Next>> 在QEMU上运行ZVM <https://gitee.com/openeuler/zvm/blob/master/zvm_doc/3_Run_on_ARM64_QEMU.rst>`_
 
 
 参考资料：
-~~~~~~~~~~~~~~
+~~~~~~~~~~~~~
 
 [1] https://docs.zephyrproject.org/latest/index.html
 
 [2] https://gitee.com/cocoeoli/arm-trusted-firmware-a
+
